@@ -16,7 +16,9 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -43,6 +45,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.typography
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -64,6 +67,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -75,6 +79,7 @@ import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import com.github.core.ui.LocalAppearance
+import com.github.core.ui.LocalDeviceProfile
 import com.github.soundpod.LocalPlayerServiceBinder
 import com.github.soundpod.R
 import com.github.soundpod.db
@@ -178,33 +183,39 @@ fun PlayPauseButton(
     playing: Boolean,
     isBuffering: Boolean = false,
     onClick: () -> Unit,
+) {
+    val profile = LocalDeviceProfile.current
+    val buttonSize = if (profile.isCompactScreen) 60.dp else 68.dp
+    val cornerRadius by animateFloatAsState(
+        targetValue = if (playing) 22f else 34f,
+        animationSpec = tween(durationMillis = if (profile.isLowEndDevice) 0 else 260),
+        label = "playPauseCorner"
+    )
 
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(cornerRadius.dp),
+        color = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+        tonalElevation = if (profile.isLowEndDevice) 0.dp else 4.dp,
+        modifier = modifier
+            .size(buttonSize)
+            .testTag("player_play_pause_button")
+            .semantics { contentDescription = if (playing) "Pause" else "Play" }
     ) {
-    val (colorPalette) = LocalAppearance.current
-
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = modifier.size(58.dp)
-    ) {
-        AnimatedIconButton(
-            onClick = onClick,
-            modifier = Modifier
-                .semantics { contentDescription = if (playing) "Pause" else "Play" }
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    painter = painterResource(id = if (playing) R.drawable.pause else R.drawable.play),
-                    contentDescription = null,
-                    tint = colorPalette.iconColor.copy(alpha = if (isBuffering) 0.5f else 1f),
-                    modifier = Modifier.size(38.dp)
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                painter = painterResource(id = if (playing) R.drawable.pause else R.drawable.play),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimary.copy(alpha = if (isBuffering) 0.55f else 1f),
+                modifier = Modifier.size(if (profile.isCompactScreen) 28.dp else 32.dp)
+            )
+            if (isBuffering) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(buttonSize - 10.dp),
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    strokeWidth = 2.5.dp
                 )
-                if (isBuffering) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(52.dp),
-                        color = colorPalette.iconColor,
-                        strokeWidth = 2.dp
-                    )
-                }
             }
         }
     }
@@ -216,9 +227,19 @@ fun NewPlayPauseButton(
     playing: Boolean,
     isBuffering: Boolean = false,
     onClick: () -> Unit,
-    color: Color = LocalAppearance.current.colorPalette.iconColor
+    color: Color = MaterialTheme.colorScheme.primary
 ) {
-    val (colorPalette) = LocalAppearance.current
+    val profile = LocalDeviceProfile.current
+    if (profile.isLowEndDevice) {
+        PlayPauseButton(
+            modifier = modifier,
+            playing = playing,
+            isBuffering = isBuffering,
+            onClick = onClick
+        )
+        return
+    }
+
     val infiniteTransition = rememberInfiniteTransition(label = "organic_dialer_button")
     val phase by infiniteTransition.animateFloat(
         initialValue = 0f,
@@ -248,8 +269,9 @@ fun NewPlayPauseButton(
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .size(74.dp)
+            .size(72.dp)
             .clip(CircleShape)
+            .testTag("player_play_pause_button")
             .clickable(
                 onClick = onClick,
                 interactionSource = remember { MutableInteractionSource() },
@@ -259,13 +281,13 @@ fun NewPlayPauseButton(
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
-                .alpha(if (isBuffering) 0.5f else 1f)
+                .alpha(if (isBuffering) 0.55f else 1f)
         ) {
             val center = Offset(size.width / 2, size.height / 2)
             val baseRadius = size.minDimension / 2.2f
             val path = Path()
 
-            val points = 200
+            val points = 160
             for (i in 0..points) {
                 val angleInRadians = (i.toFloat() / points) * 2f * PI.toFloat()
 
@@ -290,18 +312,18 @@ fun NewPlayPauseButton(
         }
         Box(
             contentAlignment = Alignment.Center,
-            modifier = modifier.size(48.dp)
+            modifier = Modifier.size(48.dp)
         ) {
             Icon(
                 painter = painterResource(id = if (playing) R.drawable.pause else R.drawable.play),
-                contentDescription = null,
-                tint = colorPalette.background4.copy(alpha = if (isBuffering) 0.5f else 1f),
-                modifier = Modifier.size(34.dp)
+                contentDescription = if (playing) "Pause" else "Play",
+                tint = MaterialTheme.colorScheme.onPrimary.copy(alpha = if (isBuffering) 0.55f else 1f),
+                modifier = Modifier.size(32.dp)
             )
             if (isBuffering) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(44.dp),
-                    color = colorPalette.background4,
+                    color = MaterialTheme.colorScheme.onPrimary,
                     strokeWidth = 2.dp
                 )
             }
@@ -427,73 +449,145 @@ fun MiniPlayerControl(
 fun PlayerMiddleControl(
     showPlaylist: Boolean,
     onTogglePlaylist: (Boolean) -> Unit,
-    onAddToPlaylist : () -> Unit,
-    mediaId: String
+    onAddToPlaylist: () -> Unit,
+    mediaId: String,
+    showLyrics: Boolean = false,
+    onLyricsClick: () -> Unit = {},
 ) {
     val binder = LocalPlayerServiceBinder.current
-    val (colorPalette) = LocalAppearance.current
-    var likedAt by rememberSaveable { mutableStateOf<Long?>(null) }
+    val profile = LocalDeviceProfile.current
+    var likedAt by rememberSaveable(mediaId) { mutableStateOf<Long?>(null) }
 
     LaunchedEffect(mediaId) {
-        db.likedAt(mediaId).distinctUntilChanged().collect { likedAt = it }
+        if (mediaId.isNotBlank()) {
+            db.likedAt(mediaId).distinctUntilChanged().collect { likedAt = it }
+        } else {
+            likedAt = null
+        }
     }
 
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+    val isLiked = likedAt != null
+
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = if (profile.isLowEndDevice) 0.92f else 0.72f),
+        border = BorderStroke(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f)
+        ),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 18.dp)
+            .padding(horizontal = if (profile.isCompactScreen) 14.dp else 20.dp)
     ) {
-        AnimatedIconButton(
-            onClick = { onTogglePlaylist(!showPlaylist) }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 6.dp, vertical = 4.dp)
         ) {
-            Icon(
-                painter = painterResource(id = R.drawable.playlist),
-                contentDescription = "Playlist",
-                tint = colorPalette.iconColor,
-                modifier = Modifier.size(24.dp)
-            )
-        }
-
-        AnimatedIconButton(
-            onClick = {
-                val currentMediaItem = binder?.player?.currentMediaItem
-                val newLiked = likedAt == null
-                query {
-                    if (db.like(
-                            mediaId,
-                            if (newLiked) System.currentTimeMillis() else null
-                        ) == 0
-                    ) {
-                        currentMediaItem
-                            ?.takeIf { it.mediaId == mediaId }
-                            ?.let {
-                                db.insert(currentMediaItem, Song::toggleLike)
-                            }
-                    }
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(
+                        if (showLyrics) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
+                    )
+            ) {
+                AnimatedIconButton(
+                    onClick = onLyricsClick,
+                    modifier = Modifier.testTag("player_lyrics_button")
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.quote),
+                        contentDescription = stringResource(R.string.lyrics),
+                        tint = if (showLyrics) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                        modifier = Modifier.size(21.dp)
+                    )
                 }
             }
-        ) {
-            Icon(
-                painter = painterResource(id = if (likedAt == null) R.drawable.heart_outline else R.drawable.heart),
-                contentDescription = "Like",
-                tint = (colorPalette.iconColor),
-                modifier = Modifier.size(24.dp)
-            )
-        }
 
-        AnimatedIconButton(
-            onClick = {
-                onAddToPlaylist()
-            },
-        ) {
-            Icon(
-                painter = painterResource(id = R.drawable.add),
-                contentDescription = "Add",
-                tint = colorPalette.iconColor,
-                modifier = Modifier.size(28.dp)
-            )
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(
+                        if (isLiked) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.75f)
+                        else Color.Transparent
+                    )
+            ) {
+                AnimatedIconButton(
+                    onClick = {
+                        val currentMediaItem = binder?.player?.currentMediaItem
+                        val newLiked = likedAt == null
+                        query {
+                            if (db.like(
+                                    mediaId,
+                                    if (newLiked) System.currentTimeMillis() else null
+                                ) == 0
+                            ) {
+                                currentMediaItem
+                                    ?.takeIf { it.mediaId == mediaId }
+                                    ?.let {
+                                        db.insert(currentMediaItem, Song::toggleLike)
+                                    }
+                            }
+                        }
+                    },
+                    modifier = Modifier.testTag("player_like_button")
+                ) {
+                    Icon(
+                        painter = painterResource(
+                            id = if (isLiked) R.drawable.heart else R.drawable.heart_outline
+                        ),
+                        contentDescription = stringResource(R.string.favorites),
+                        tint = if (isLiked) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+            }
+
+            AnimatedIconButton(
+                onClick = onAddToPlaylist,
+                modifier = Modifier.testTag("player_add_playlist_button")
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.add),
+                    contentDescription = stringResource(R.string.add_to_playlist),
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(
+                        if (showPlaylist) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
+                    )
+            ) {
+                AnimatedIconButton(
+                    onClick = { onTogglePlaylist(!showPlaylist) },
+                    modifier = Modifier.testTag("player_queue_button")
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.playlist),
+                        contentDescription = stringResource(R.string.playlists),
+                        tint = if (showPlaylist) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+            }
         }
     }
 }
@@ -506,7 +600,7 @@ fun PlayerControlBottom(
 ) {
     val binder = LocalPlayerServiceBinder.current
     val player = binder?.player ?: return
-    val (colorPalette) = LocalAppearance.current
+    val profile = LocalDeviceProfile.current
 
     val playerLayout by rememberPreference(playerlayout, PlayerLayout.SamsungMusic)
 
@@ -514,13 +608,20 @@ fun PlayerControlBottom(
     var queueLoopEnabled by rememberPreference(queueLoopEnabledKey, defaultValue = false)
 
     var playbackState by remember { mutableIntStateOf(player.playbackState) }
+    var shuffleEnabled by remember { mutableStateOf(player.shuffleModeEnabled) }
 
     DisposableEffect(player) {
         val listener = object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
                 playbackState = state
             }
+
+            override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+                shuffleEnabled = shuffleModeEnabled
+            }
         }
+        playbackState = player.playbackState
+        shuffleEnabled = player.shuffleModeEnabled
         player.addListener(listener)
         onDispose {
             player.removeListener(listener)
@@ -541,21 +642,36 @@ fun PlayerControlBottom(
         horizontalArrangement = Arrangement.SpaceBetween,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 18.dp)
+            .padding(horizontal = if (profile.isCompactScreen) 14.dp else 20.dp)
     ) {
         // Shuffle
-        AnimatedIconButton(
-            onClick = {
-                player.shuffleModeEnabled = !player.shuffleModeEnabled
-                player.shuffleQueue()
-            }
+        Box(
+            modifier = Modifier
+                .clip(CircleShape)
+                .background(
+                    if (shuffleEnabled) MaterialTheme.colorScheme.primaryContainer
+                    else Color.Transparent
+                )
         ) {
-            Icon(
-                painter = painterResource(id = R.drawable.shuffle),
-                contentDescription = "Shuffle",
-                tint = colorPalette.iconColor,
-                modifier = Modifier.size(24.dp)
-            )
+            AnimatedIconButton(
+                onClick = {
+                    val nextShuffle = !player.shuffleModeEnabled
+                    player.shuffleModeEnabled = nextShuffle
+                    shuffleEnabled = nextShuffle
+                    player.shuffleQueue()
+                }
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.shuffle),
+                    contentDescription = stringResource(R.string.shuffle),
+                    tint = if (shuffleEnabled) {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    modifier = Modifier.size(22.dp)
+                )
+            }
         }
 
         // Previous
@@ -576,19 +692,20 @@ fun PlayerControlBottom(
         ) {
             Icon(
                 painter = painterResource(id = R.drawable.fast_backward),
-                contentDescription = "Previous",
-                tint = colorPalette.iconColor,
-                modifier = Modifier.size(18.dp)
+                contentDescription = stringResource(R.string.play_back),
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(22.dp)
             )
         }
 
-        // Play/Pause Control (Crossfade Removed)
+        // Play/Pause Control
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.size(if (playerLayout == PlayerLayout.SoundPod) 84.dp else 72.dp)
+            modifier = Modifier.size(if (playerLayout == PlayerLayout.SoundPod && !profile.isLowEndDevice) 78.dp else 70.dp)
         ) {
             when (playerLayout) {
-                PlayerLayout.SoundPod -> {
+                PlayerLayout.SoundPod,
+                PlayerLayout.YoutubeMusic -> {
                     NewPlayPauseButton(
                         playing = shouldBePlaying,
                         isBuffering = isBuffering,
@@ -597,23 +714,6 @@ fun PlayerControlBottom(
                 }
                 PlayerLayout.SamsungMusic -> {
                     PlayPauseButton(
-                        playing = shouldBePlaying,
-                        isBuffering = isBuffering,
-                        onClick = onPlayPauseClick
-                    )
-                }
-
-                //For future update
-//                PlayerLayout.AppleMusic -> {
-//                    PlayPauseButton(
-//                        playing = shouldBePlaying,
-//                        isBuffering = isBuffering,
-//                        onClick = onPlayPauseClick
-//                    )
-//                }
-
-                PlayerLayout.YoutubeMusic -> {
-                    NewPlayPauseButton(
                         playing = shouldBePlaying,
                         isBuffering = isBuffering,
                         onClick = onPlayPauseClick
@@ -637,45 +737,57 @@ fun PlayerControlBottom(
         ) {
             Icon(
                 painter = painterResource(id = R.drawable.fast_forward),
-                contentDescription = "Next",
-                tint = colorPalette.iconColor,
-                modifier = Modifier.size(18.dp)
+                contentDescription = stringResource(R.string.play_next),
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(22.dp)
             )
         }
 
         // Repeat
-        AnimatedIconButton(
-            onClick = {
-                if (trackLoopEnabled) {
-                    trackLoopEnabled = false
-                } else if (queueLoopEnabled) {
-                    queueLoopEnabled = false
-                    trackLoopEnabled = true
-                } else {
-                    queueLoopEnabled = true
-                }
-            }
-        ) {
-            val repeatMode = when {
-                trackLoopEnabled -> Player.REPEAT_MODE_ONE
-                queueLoopEnabled -> Player.REPEAT_MODE_ALL
-                else -> Player.REPEAT_MODE_OFF
-            }
-            val icon = when (repeatMode) {
-                Player.REPEAT_MODE_ONE -> painterResource(R.drawable.repeat_one)
-                Player.REPEAT_MODE_ALL -> painterResource(R.drawable.repeat)
-                else -> painterResource(R.drawable.repeat_off)
-            }
-            val alpha = if (repeatMode == Player.REPEAT_MODE_OFF) Dimensions.LOWOPACITY else 1f
+        val repeatMode = when {
+            trackLoopEnabled -> Player.REPEAT_MODE_ONE
+            queueLoopEnabled -> Player.REPEAT_MODE_ALL
+            else -> Player.REPEAT_MODE_OFF
+        }
+        val isRepeatActive = repeatMode != Player.REPEAT_MODE_OFF
 
-            Icon(
-                painter = icon,
-                tint = colorPalette.iconColor,
-                contentDescription = null,
-                modifier = Modifier
-                    .alpha(alpha)
-                    .size(28.dp)
-            )
+        Box(
+            modifier = Modifier
+                .clip(CircleShape)
+                .background(
+                    if (isRepeatActive) MaterialTheme.colorScheme.primaryContainer
+                    else Color.Transparent
+                )
+        ) {
+            AnimatedIconButton(
+                onClick = {
+                    if (trackLoopEnabled) {
+                        trackLoopEnabled = false
+                    } else if (queueLoopEnabled) {
+                        queueLoopEnabled = false
+                        trackLoopEnabled = true
+                    } else {
+                        queueLoopEnabled = true
+                    }
+                }
+            ) {
+                val icon = when (repeatMode) {
+                    Player.REPEAT_MODE_ONE -> painterResource(R.drawable.repeat_one)
+                    Player.REPEAT_MODE_ALL -> painterResource(R.drawable.repeat)
+                    else -> painterResource(R.drawable.repeat_off)
+                }
+
+                Icon(
+                    painter = icon,
+                    tint = if (isRepeatActive) {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
         }
     }
 }
@@ -1040,8 +1152,8 @@ fun PlayerSeekBarDefault(
                     scrubbingPosition?.let(binder.player::seekTo)
                     scrubbingPosition = null
                 },
-                color = LocalAppearance.current.colorPalette.text,
-                backgroundColor = LocalAppearance.current.colorPalette.text.copy(alpha = 0.07f),
+                color = MaterialTheme.colorScheme.primary,
+                backgroundColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f),
                 shape = RoundedCornerShape(8.dp),
                 modifier = Modifier.fillMaxWidth()
             )
@@ -1058,7 +1170,7 @@ fun PlayerSeekBarDefault(
         ) {
             Text(
                 text = formatAsDuration(position),
-                color = MaterialTheme.colorScheme.onSurface,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = typography.labelMedium,
                 maxLines = 1,
                 modifier = Modifier.graphicsLayer { alpha = bottomLabelsAlpha }
@@ -1067,7 +1179,7 @@ fun PlayerSeekBarDefault(
             if (duration != C.TIME_UNSET) {
                 Text(
                     text = formatAsDuration(duration),
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = typography.labelMedium,
                     maxLines = 1,
                     modifier = Modifier.graphicsLayer { alpha = bottomLabelsAlpha }

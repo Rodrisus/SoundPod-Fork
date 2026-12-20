@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.github.core.ui.LocalDeviceProfile
 import com.valentinilk.shimmer.shimmer
 
 @Composable
@@ -15,10 +16,11 @@ fun ShimmerHost(
     verticalArrangement: Arrangement.Vertical = Arrangement.Top,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val profile = LocalDeviceProfile.current
     Column(
         horizontalAlignment = horizontalAlignment,
         verticalArrangement = verticalArrangement,
-        modifier = modifier.shimmer(),
+        modifier = if (profile.enableShimmer) modifier.shimmer() else modifier,
         content = content
     )
 }

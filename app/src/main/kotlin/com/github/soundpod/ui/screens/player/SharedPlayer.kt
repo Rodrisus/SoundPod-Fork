@@ -51,6 +51,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.navigation.NavController
 import com.github.core.ui.LocalAppearance
+import com.github.core.ui.LocalDeviceProfile
 import com.github.soundpod.LocalPlayerPadding
 import com.github.soundpod.LocalPlayerServiceBinder
 import com.github.soundpod.SettingsActivity
@@ -72,6 +73,8 @@ fun SharedPlayer(
     sheetState: SheetState,
     scaffoldPadding: PaddingValues,
     showPlayer: Boolean,
+    showBottomBar: Boolean = false,
+    bottomBar: @Composable () -> Unit = {},
     content: @Composable () -> Unit
 ) {
     val scope = rememberCoroutineScope()
@@ -161,17 +164,25 @@ fun SharedPlayer(
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val density = LocalDensity.current
+        val profile = LocalDeviceProfile.current
         val exactScreenHeight = maxHeight
         val exactScreenWidth = maxWidth
         val screenHeightPx = with(density) { exactScreenHeight.toPx() }
 
+        val miniHeightDp = profile.miniPlayerHeight
+        val barHeightDp = if (showBottomBar) profile.bottomBarHeight else 0.dp
         val systemBottomPadding = scaffoldPadding.calculateBottomPadding()
-        val activeBottomPadding = lerp(systemBottomPadding, 0.dp, expandProgress).coerceAtLeast(0.dp)
-        val playerHeight = lerp(60.dp, exactScreenHeight, expandProgress).coerceAtLeast(0.dp)
+        val dockedBottomPadding = barHeightDp + systemBottomPadding
+        val activeBottomPadding = lerp(dockedBottomPadding, 0.dp, expandProgress).coerceAtLeast(0.dp)
+        val playerHeight = lerp(miniHeightDp, exactScreenHeight, expandProgress).coerceAtLeast(0.dp)
 
-        val cornerRadius = lerp(28.dp, 0.dp, expandProgress).coerceAtLeast(0.dp)
+        val cornerRadius = lerp(
+            if (profile.isCompactScreen) 18.dp else 24.dp,
+            0.dp,
+            expandProgress
+        ).coerceAtLeast(0.dp)
 
-        CompositionLocalProvider(value = LocalPlayerPadding provides (60.dp + systemBottomPadding)) {
+        CompositionLocalProvider(value = LocalPlayerPadding provides (miniHeightDp + dockedBottomPadding)) {
             Surface(
                 color = MaterialTheme.colorScheme.background,
                 modifier = Modifier
@@ -184,20 +195,18 @@ fun SharedPlayer(
             )
         }
 
-        if (showPlayer) {
-            val (colorPalette) = LocalAppearance.current
-            val isDark = colorPalette.isDark
-            val bottomPaddingColor = if (isDark) Color.Black else Color.White
-
+        if (showBottomBar && expandProgress < 1f) {
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .height(activeBottomPadding + 30.dp)
-                    .background(bottomPaddingColor)
-                    .alpha(if (expandProgress > 0f) 0f else 1f)
-            )
+                    .alpha(1f - expandProgress)
+            ) {
+                bottomBar()
+            }
+        }
 
+        if (showPlayer) {
             val dragGestureModifier = if ((showPlaylist || showLyrics) || (!hasMediaItems && expandProgress == 0f)) {
                 Modifier
             } else {
@@ -331,8 +340,8 @@ fun SharedPlayer(
                                         val screenW = exactScreenWidth.roundToPx()
                                         val currentH = constraints.maxHeight
                                         val pad = activeBottomPadding.roundToPx()
-                                        val sysPad = systemBottomPadding.roundToPx()
-                                        val miniH = 60.dp.roundToPx()
+                                        val sysPad = dockedBottomPadding.roundToPx()
+                                        val miniH = miniHeightDp.roundToPx()
 
                                         val placeable = measurable.measure(
                                             androidx.compose.ui.unit.Constraints.fixed(

@@ -37,7 +37,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.github.core.ui.LocalAppearance
 import com.github.soundpod.ui.components.ThemeSelectorDialog
 import com.github.soundpod.ui.components.common.IconSource
 import com.github.soundpod.ui.components.common.SettingsCard
@@ -62,7 +61,7 @@ inline fun <reified T : Enum<T>> EnumValueSelectorSettingsEntry(
         icon = icon,
         isEnabled = isEnabled,
         valueText = valueText,
-        descriptionColor = LocalAppearance.current.colorPalette.accent,
+        descriptionColor = MaterialTheme.colorScheme.primary,
         trailingContent = trailingContent,
     )
 }
@@ -77,7 +76,7 @@ inline fun <T> ValueSelectorSettingsEntry(
     isEnabled: Boolean = true,
     crossinline valueText: @Composable (T) -> String = { it.toString() },
     noinline trailingContent: @Composable (() -> Unit)? = null,
-    descriptionColor: Color = LocalAppearance.current.colorPalette.text
+    descriptionColor: Color = MaterialTheme.colorScheme.onSurfaceVariant
 ) {
     var isShowingDialog by remember { mutableStateOf(false) }
 
@@ -117,7 +116,7 @@ inline fun <T> MultiSelectorSettingsEntry(
     isEnabled: Boolean = true,
     crossinline valueText: @Composable (T) -> String = { it.toString() },
     noinline trailingContent: @Composable (() -> Unit)? = null,
-    descriptionColor: Color = LocalAppearance.current.colorPalette.accent
+    descriptionColor: Color = MaterialTheme.colorScheme.primary
 ) {
     var isShowingDialog by remember { mutableStateOf(false) }
 
@@ -178,8 +177,6 @@ fun SettingsProgress(
     progress: Float,
     modifier: Modifier = Modifier
 ) {
-    val (colorPalette) = LocalAppearance.current
-
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -188,7 +185,7 @@ fun SettingsProgress(
         Text(
             text = text,
             style = MaterialTheme.typography.bodyMedium,
-            color = colorPalette.text.copy(alpha = 0.8f)
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
         LinearProgressIndicator(
@@ -197,15 +194,15 @@ fun SettingsProgress(
                 .weight(1f)
                 .height(10.dp)
                 .clip(CircleShape),
-            trackColor = colorPalette.text.copy(alpha = 0.1f),
-            color = colorPalette.accent
+            trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+            color = MaterialTheme.colorScheme.primary
         )
 
         Text(
             text = "${(progress * 100).toInt()}%",
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.Bold,
-            color = colorPalette.accent
+            color = MaterialTheme.colorScheme.primary
         )
     }
 }
@@ -215,13 +212,13 @@ fun SettingsProgress(
 fun SettingRow(
     modifier: Modifier = Modifier,
     fillMaxWidth: Boolean = true,
-    padding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
-    horizontalArrangement: Arrangement.Horizontal = Arrangement.spacedBy(12.dp),
+    padding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+    horizontalArrangement: Arrangement.Horizontal = Arrangement.spacedBy(14.dp),
     verticalAlignment: Alignment.Vertical = Alignment.CenterVertically,
     title: String,
     icon: IconSource? = null,
-    iconColor: Color = LocalAppearance.current.colorPalette.text,
-    titleColor: Color = LocalAppearance.current.colorPalette.text,
+    iconColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    titleColor: Color = MaterialTheme.colorScheme.onSurface,
     showBadge: Boolean = false,
     onClick: () -> Unit,
 ) {
@@ -240,21 +237,22 @@ fun SettingRow(
                     imageVector = icon.imageVector,
                     contentDescription = title,
                     tint = iconColor,
-                    modifier = Modifier.size(28.dp)
+                    modifier = Modifier.size(24.dp)
                 )
 
                 is IconSource.Icon -> Icon(
                     painter = icon.painter,
                     contentDescription = title,
                     tint = iconColor,
-                    modifier = Modifier.size(28.dp),
+                    modifier = Modifier.size(24.dp),
                 )
 
                 null -> {}
             }
             if (showBadge) {
+                val badgeColor = MaterialTheme.colorScheme.tertiary
                 androidx.compose.foundation.Canvas(modifier = Modifier.size(8.dp)) {
-                    drawCircle(color = Color.Red)
+                    drawCircle(color = badgeColor)
                 }
             }
         }
@@ -277,11 +275,11 @@ fun SettingsColumn(
     leadingContent: @Composable (() -> Unit)? = null,
     title: String,
     titleStyle: TextStyle = MaterialTheme.typography.bodyLarge,
-    titleColor: Color = LocalAppearance.current.colorPalette.text,
+    titleColor: Color = MaterialTheme.colorScheme.onSurface,
     titleAlignment: TextAlign = TextAlign.Start,
     description: String? = null,
     descriptionStyle: TextStyle = MaterialTheme.typography.bodySmall,
-    descriptionColor: Color = LocalAppearance.current.colorPalette.accent,
+    descriptionColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     descriptionAlignment: TextAlign = TextAlign.Start,
     onClick: (() -> Unit)? = null,
     onClickString: ((String) -> Unit)? = null,
@@ -291,8 +289,6 @@ fun SettingsColumn(
     verticalPadding: androidx.compose.ui.unit.Dp = 0.dp
 
 ) {
-    val (colorPalette) = LocalAppearance.current
-
     val clickModifier = when {
         onClickString != null -> Modifier.clickable(
             enabled = isEnabled,
@@ -309,30 +305,30 @@ fun SettingsColumn(
         modifier = modifier
             .fillMaxWidth()
             .then(clickModifier)
-            .padding(start = 12.dp, end = 12.dp)
+            .padding(start = 16.dp, end = 16.dp)
             .padding(vertical = verticalPadding)
             .graphicsLayer { alpha = if (isEnabled) 1f else 0.5f },
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (leadingContent != null) {
             leadingContent()
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(14.dp))
         } else if (icon != null) {
             when (icon) {
                 is IconSource.Vector -> Icon(
                     imageVector = icon.imageVector,
                     contentDescription = title,
-                    tint = colorPalette.text,
-                    modifier = Modifier.size(28.dp)
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp)
                 )
                 is IconSource.Icon -> Icon(
                     painter = icon.painter,
                     contentDescription = title,
-                    tint = colorPalette.text,
-                    modifier = Modifier.size(28.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp),
                 )
             }
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(14.dp))
         }
 
         Column(
@@ -368,7 +364,7 @@ fun SettingsColumn(
             }
             if (showDivider) {
                 HorizontalDivider(
-                    color = colorPalette.text.copy(alpha = 0.1f)
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                 )
             }
         }
@@ -382,21 +378,19 @@ fun SettingsAlertDialog(
     onConfirmClick: () -> Unit,
     alertMessage: String
 ) {
-    val colorPalette = LocalAppearance.current.colorPalette
-
     AlertDialog(
         onDismissRequest = onDismissRequest,
-        containerColor = colorPalette.boxColor,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         title = {
             Text(
                 text = title,
-                color = colorPalette.text
+                color = MaterialTheme.colorScheme.onSurface
             )
         },
         text = {
             Text(
                 text = alertMessage,
-                color = colorPalette.text.copy(alpha = 0.8f)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         },
         confirmButton = {
@@ -405,7 +399,7 @@ fun SettingsAlertDialog(
             ) {
                 Text(
                     text = stringResource(android.R.string.ok),
-                    color = colorPalette.text
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
         },
@@ -415,7 +409,7 @@ fun SettingsAlertDialog(
             ) {
                 Text(
                     text = stringResource(android.R.string.cancel),
-                    color = colorPalette.text
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -429,16 +423,14 @@ fun SettingsGroup(
     content: @Composable () -> Unit = {}
 ) {
     if (title != null) {
-
-        val (colorPalette) = LocalAppearance.current
-
         Spacer(modifier = Modifier.height(16.dp))
 
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.ExtraBold,
-            color = colorPalette.text.copy(alpha = 0.7f)
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(horizontal = 4.dp)
         )
     }
     Spacer(modifier = Modifier.height(8.dp))

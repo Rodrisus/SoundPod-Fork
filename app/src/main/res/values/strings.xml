@@ -405,4 +405,17 @@
     <string name="song_stats_songs_count">%d songs</string>
     <string name="song_stats_skips_label">Skips</string>
     <string name="song_stats_quick_skips_label">Quick skips</string>
+    <string name="library">Library</string>
+    <string name="library_all">All</string>
+    <string name="library_subtitle">Your saved music in one place</string>
+    <string name="album_order">Album order</string>
+    <string name="dynamic_album_theme">Dynamic (Album Cover)</string>
+    <string name="dynamic_album_theme_description">Adapts app &amp; player colors to the current song</string>
+    <string name="solid_dynamic">Solid Dynamic</string>
+    <string name="solid_dynamic_description">Clean solid background tinted by the album cover</string>
+    <string name="resync_lyrics">Resync</string>
+    <string name="synced_lyrics_badge">Synced</string>
+    <string name="word_synced_lyrics_badge">Live Sync</string>
+    <string name="unsynced_lyrics_badge">Auto-scroll</string>
+    <string name="lyrics_auto_scroll_hint">Estimated timing · Auto-scrolling</string>
 </resources>

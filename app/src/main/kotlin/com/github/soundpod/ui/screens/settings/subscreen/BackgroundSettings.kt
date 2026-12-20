@@ -56,7 +56,7 @@ fun BackgroundSettingsContent() {
     val prefs = context.preferences
 
     // State
-    val currentStyle by rememberPreference(PLAYER_BACKGROUND_STYLE_KEY, BackgroundStyles.CROSS_FADE)
+    val currentStyle by rememberPreference(PLAYER_BACKGROUND_STYLE_KEY, BackgroundStyles.SOLID_DYNAMIC)
 
     val presetBaseName = stringResource(id = R.string.preset)
 
@@ -73,6 +73,19 @@ fun BackgroundSettingsContent() {
             title = stringResource(id = R.string.style)
         ) {
             BackgroundOptionItem(
+                title = stringResource(id = R.string.solid_dynamic),
+                description = stringResource(id = R.string.solid_dynamic_description),
+                selected = currentStyle == BackgroundStyles.SOLID_DYNAMIC,
+                onClick = {
+                    prefs.edit {
+                        putInt(
+                            PLAYER_BACKGROUND_STYLE_KEY,
+                            BackgroundStyles.SOLID_DYNAMIC
+                        )
+                    }
+                }
+            )
+            BackgroundOptionItem(
                 title = stringResource(id = R.string.off),
                 description = stringResource(id = R.string.off_description),
                 selected = currentStyle == BackgroundStyles.OFF,
@@ -81,19 +94,6 @@ fun BackgroundSettingsContent() {
                         putInt(
                             PLAYER_BACKGROUND_STYLE_KEY,
                             BackgroundStyles.OFF
-                        )
-                    }
-                }
-            )
-            BackgroundOptionItem(
-                title = stringResource(id = R.string.static_colors),
-                description = stringResource(id = R.string.static_colors_description),
-                selected = currentStyle == BackgroundStyles.CROSS_FADE,
-                onClick = {
-                    prefs.edit {
-                        putInt(
-                            PLAYER_BACKGROUND_STYLE_KEY,
-                            BackgroundStyles.CROSS_FADE
                         )
                     }
                 }

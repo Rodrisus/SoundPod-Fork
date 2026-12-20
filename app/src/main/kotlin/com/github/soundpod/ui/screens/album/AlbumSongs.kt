@@ -49,17 +49,18 @@ fun AlbumSongs(
     var currentPlayingId by remember { mutableStateOf<String?>(null) }
     val player = binder?.player
 
-    var sortBy by remember { mutableStateOf(SongSortBy.Artist) }
+    var sortBy by remember { mutableStateOf(SongSortBy.AlbumOrder) }
     var sortOrder by remember { mutableStateOf(SortOrder.Ascending) }
 
     LaunchedEffect(browseId, sortBy, sortOrder) {
         db.albumSongs(browseId).collect { fetchedSongs ->
             val sortedList = when (sortBy) {
+                SongSortBy.AlbumOrder -> fetchedSongs
                 SongSortBy.Title -> fetchedSongs.sortedBy { it.title }
                 SongSortBy.Artist -> fetchedSongs.sortedBy { it.artistsText }
                 else -> fetchedSongs
             }
-            songs = if (sortOrder.name == "Descending") sortedList.reversed() else sortedList
+            songs = if (sortOrder == SortOrder.Descending) sortedList.reversed() else sortedList
 
             if (songs.isNotEmpty()) {
                 binder?.preCacheManager?.preCache(songs.take(5).map { it.asMediaItemWithAlbum(album) })
@@ -103,7 +104,13 @@ fun AlbumSongs(
         },
         sortBy = sortBy,
         onSortByChange = { sortBy = it },
-        sortByEntries = SongSortBy.entries.toList(),
+        sortByEntries = listOf(
+            SongSortBy.AlbumOrder,
+            SongSortBy.Title,
+            SongSortBy.Artist,
+            SongSortBy.PlayTime,
+            SongSortBy.DateAdded
+        ),
         onSongClick = {index ->
             binder?.stopRadio()
             binder?.player?.forcePlayAtIndex(

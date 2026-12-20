@@ -33,27 +33,30 @@ data class ColorPalette(
     val isDark: Boolean
 ) : Parcelable {
     @IgnoredOnParcel
-    val background3: Color get() = if (isDark) Color.Black else Color.White
+    val background3: Color
+        get() = androidx.compose.ui.graphics.lerp(background2, text, if (isDark) 0.06f else 0.05f)
 
     @IgnoredOnParcel
-    val background4: Color get() = if (isDark) Color.Black else Color(0xFFF6F6F8)
+    val background4: Color
+        get() = androidx.compose.ui.graphics.lerp(background1, background2, 0.5f)
 
     @IgnoredOnParcel
-    val mainBackground: Color get() = if (isDark) background0 else Color.White
+    val mainBackground: Color get() = background0
 
     @IgnoredOnParcel
-    val cardColor: Color get() = if (isDark) Color(0xFF2E2E30) else Color(0xFF9C9C9C)
+    val cardColor: Color get() = background2
 
     @IgnoredOnParcel
-    val boxColor: Color get() = if (isDark) Color(0xFF2E2E30) else Color.White
+    val boxColor: Color get() = background1
 
     @IgnoredOnParcel
-    val glass: Color get() = if (isDark) Color.White.copy(alpha = 0.07f) else Color.Black.copy(alpha = 0.04f)
+    val glass: Color
+        get() = accent.copy(alpha = if (isDark) 0.14f else 0.09f)
 
     companion object
 }
 
-private val defaultAccentColor = Color(0xFFF08A6E).hsl
+private val defaultAccentColor = Color(0xFF4F37C8).hsl
 
 val defaultLightPalette = ColorPalette(
     background0 = Color.White,

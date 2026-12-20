@@ -7,9 +7,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,11 +21,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.media3.common.util.UnstableApi
-import com.github.core.ui.LocalAppearance
 import com.github.soundpod.R
 import com.github.soundpod.ui.components.common.ParallaxScreenLayout
 import com.github.soundpod.ui.navigation.LocalDeferHeavyContent
@@ -49,14 +50,14 @@ fun AlbumScreen(
 
     val uiState by viewModel.uiState.collectAsState()
     val album = uiState.album
-    val (colorPalette) = LocalAppearance.current
+    val colorScheme = MaterialTheme.colorScheme
 
     ParallaxScreenLayout(
         title = {
             Text(
                 text = album?.title.orEmpty(),
-                color = colorPalette.text,
-                style = typography.titleMedium,
+                color = colorScheme.onBackground,
+                style = typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -70,7 +71,7 @@ fun AlbumScreen(
                         if (uiState.isLoved) R.drawable.heart else R.drawable.heart_outline
                     ),
                     contentDescription = if (uiState.isLoved) "Unlike" else "Like",
-                    tint = (if (uiState.isLoved) colorPalette.accent else colorPalette.text),
+                    tint = if (uiState.isLoved) colorScheme.primary else colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(24.dp)
                 )
             }
@@ -79,9 +80,9 @@ fun AlbumScreen(
                 onClick = onSearchClick
             ) {
                 Icon(
-                    imageVector = Icons.Default.Search,
-                    contentDescription = "Search",
-                    tint = colorPalette.text
+                    imageVector = Icons.Rounded.Search,
+                    contentDescription = stringResource(R.string.search),
+                    tint = colorScheme.onSurfaceVariant
                 )
             }
 
@@ -91,7 +92,7 @@ fun AlbumScreen(
                 text = {
                     Text(
                         text = stringResource(id = R.string.view_artist),
-                        color = colorPalette.text,
+                        color = colorScheme.onSurface,
                         style = typography.bodyLarge
                     )
                 },
@@ -107,7 +108,7 @@ fun AlbumScreen(
                         text = stringResource(
                             id = if (uiState.isNotInterested) R.string.undo_not_interested else R.string.not_interested
                         ),
-                        color = colorPalette.text,
+                        color = colorScheme.onSurface,
                         style = typography.bodyLarge
                     )
                 },
@@ -121,7 +122,7 @@ fun AlbumScreen(
                 text = {
                     Text(
                         text = stringResource(id = R.string.settings),
-                        color = colorPalette.text,
+                        color = colorScheme.onSurface,
                         style = typography.bodyLarge
                     )
                 },

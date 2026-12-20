@@ -11,10 +11,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Clear
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,37 +37,40 @@ fun HistorySection(
     onHistoryClick: (String) -> Unit,
     onDeleteClick: (SearchQuery) -> Unit,
     onClearAllClick: () -> Unit,
-    colorPalette: ColorPalette,
+    @Suppress("UNUSED_PARAMETER") colorPalette: ColorPalette,
     playerPadding: Dp
 ) {
-
     Column(
         modifier = Modifier
             .padding(PaddingValues(bottom = playerPadding))
-    ){
+    ) {
         SettingsGroup(
             title = stringResource(R.string.search_history),
-        ){
+        ) {
             LazyColumn {
                 items(history) { item ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { onHistoryClick(item.query) }
-                            .padding(horizontal = 22.dp, vertical = 12.dp),
+                            .padding(start = 18.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
                             text = item.query,
                             style = typography.bodyMedium,
                             modifier = Modifier.weight(1f),
-                            color = colorPalette.text
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         IconButton(
-                            onClick = { onDeleteClick(item) },
-                            modifier = Modifier.size(28.dp)
+                            onClick = { onDeleteClick(item) }
                         ) {
-                            Icon(Icons.Outlined.Clear, stringResource(id = R.string.delete), tint = colorPalette.text)
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = stringResource(id = R.string.delete),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp)
+                            )
                         }
                     }
                 }
@@ -77,10 +81,12 @@ fun HistorySection(
                     ) {
                         HorizontalDivider(
                             modifier = Modifier.fillMaxWidth(0.88f),
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                         )
                     }
                     SettingsColumn(
                         title = stringResource(id = R.string.clear),
+                        titleColor = MaterialTheme.colorScheme.primary,
                         titleAlignment = TextAlign.Center,
                         onClick = onClearAllClick,
                     )

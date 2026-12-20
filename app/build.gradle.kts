@@ -22,7 +22,7 @@ extensions.configure<ApplicationExtension>("android") {
 
     defaultConfig {
         applicationId = "com.github.soundpod"
-        minSdk = 24
+        minSdk = 23
         targetSdk = 37
         versionCode = 38
         versionName = "2.1.1"

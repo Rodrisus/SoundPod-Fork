@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -27,7 +27,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
-import com.github.core.ui.LocalAppearance
 import com.github.soundpod.ui.components.common.IconSource
 import com.github.soundpod.utils.rememberThumbnailRequest
 
@@ -44,13 +43,13 @@ fun FavoritesCard(
     subtitle: String? = null,
     onPlayClick: (() -> Unit)? = null
 ) {
-    val (colorPalette) = LocalAppearance.current
+    val colorScheme = MaterialTheme.colorScheme
 
     Box(
         modifier = modifier
             .aspectRatio(1f)
             .clip(MaterialTheme.shapes.extraLarge)
-            .background(colorPalette.cardColor)
+            .background(colorScheme.surfaceContainerLow)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -101,14 +100,14 @@ fun FavoritesCard(
                 is IconSource.Vector -> Icon(
                     imageVector = icon.imageVector,
                     contentDescription = title,
-                    tint = colorPalette.accent.copy(alpha = 0.25f),
+                    tint = colorScheme.primary.copy(alpha = 0.25f),
                     modifier = Modifier
                         .fillMaxSize(0.6f)
                 )
                 is IconSource.Icon -> Icon(
                     painter = icon.painter,
                     contentDescription = title,
-                    tint = colorPalette.accent.copy(alpha = 0.25f),
+                    tint = colorScheme.primary.copy(alpha = 0.25f),
                     modifier = Modifier
                         .fillMaxSize(0.6f)
                 )
@@ -120,17 +119,21 @@ fun FavoritesCard(
                 onClick = { onPlayClick() },
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(8.dp)
-                    .size(38.dp)
+                    .padding(4.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Default.PlayArrow,
-                    contentDescription = "Play",
-                    tint = Color.White,
+                Box(
+                    contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .size(34.dp)
-                        .background(Color.Black.copy(alpha = 0.3f), CircleShape)
-                )
+                        .background(Color.Black.copy(alpha = 0.36f), CircleShape)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.PlayArrow,
+                        contentDescription = "Play",
+                        tint = Color.White,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
             }
         }
 

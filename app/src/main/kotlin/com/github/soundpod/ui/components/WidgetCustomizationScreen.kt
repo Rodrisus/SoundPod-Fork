@@ -241,14 +241,10 @@ fun WidgetCustomizationScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    val sliderState = rememberSliderState(
-                        value = opacity,
-                        trackRange = 0f..1f
-                    )
-                    sliderState.value = opacity
                     Text("${(opacity * 100).toInt()}%", color = Color.White, modifier = Modifier.width(48.dp))
                     Slider(
-                        state = sliderState,
+                        value = opacity,
+                        valueRange = 0f..1f,
                         onValueChange = { opacity = it },
                         colors = SliderDefaults.colors(
                             thumbColor = Color(0xFFAECBFA),

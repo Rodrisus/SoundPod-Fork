@@ -35,11 +35,11 @@ fun PlayerLayout(
                 onAddToPlaylist = onAddToPlaylist,
                 onBack = onBack,
                 showPlaylist = showPlaylist,
+                onLyricsClick = onLyricsClick,
                 onSettingsClick = onSettingsClick,
                 onSleepTimerClick = onSleepTimerClick,
                 showLyrics = showLyrics,
                 onTogglePlaylist = onTogglePlaylist
-
             )
         }
 
@@ -65,6 +65,7 @@ fun PlayerLayout(
                 onAddToPlaylist = onAddToPlaylist,
                 onBack = onBack,
                 showPlaylist = showPlaylist,
+                onLyricsClick = onLyricsClick,
                 onSettingsClick = onSettingsClick,
                 onSleepTimerClick = onSleepTimerClick,
                 showLyrics = showLyrics,

@@ -150,7 +150,11 @@ fun YoutubeMusicPlayer(
     }
 
     BackHandler(enabled = true) {
-        if (showPlaylist) onTogglePlaylist(false) else onBack()
+        when {
+            showLyrics -> onLyricsClick()
+            showPlaylist -> onTogglePlaylist(false)
+            else -> onBack()
+        }
     }
 
     var isDraggingSeekBar by remember { mutableStateOf(false) }

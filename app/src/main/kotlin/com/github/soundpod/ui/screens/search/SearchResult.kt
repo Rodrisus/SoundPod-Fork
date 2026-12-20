@@ -67,7 +67,7 @@ fun SearchResult(
     ) {
         SettingsCard(
             modifier = Modifier.weight(1f),
-            shape = RoundedCornerShape(topStart = 25.dp, topEnd = 25.dp)
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
         ){
             when (resultType) {
 

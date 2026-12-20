@@ -26,8 +26,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.typography
@@ -60,7 +60,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.util.UnstableApi
 import coil3.compose.AsyncImage
-import com.github.core.ui.LocalAppearance
 import com.github.soundpod.LocalPlayerServiceBinder
 import com.github.soundpod.R
 import com.github.soundpod.db
@@ -76,8 +75,6 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-private val DeletePillRed = Color(0xFFE53935)
-
 @OptIn(UnstableApi::class)
 @Composable
 fun FavoriteTracksItem(
@@ -90,7 +87,7 @@ fun FavoriteTracksItem(
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val (colorPalette) = LocalAppearance.current
+    val colorScheme = MaterialTheme.colorScheme
     val density = LocalDensity.current
     val hapticFeedback = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
@@ -176,12 +173,12 @@ fun FavoriteTracksItem(
     val revealProgress = (-offsetX.value / revealWidthPx).coerceIn(0f, 1f)
     val swipingSurfaceColor = if (revealProgress > 0f) {
         lerp(
-            colorPalette.mainBackground,
-            MaterialTheme.colorScheme.surfaceVariant,
+            colorScheme.background,
+            colorScheme.surfaceContainerHigh,
             0.55f * revealProgress,
         )
     } else {
-        colorPalette.mainBackground
+        colorScheme.background
     }
 
     Box(
@@ -206,15 +203,15 @@ fun FavoriteTracksItem(
                             .width(pillWidthDp)
                             .fillMaxHeight()
                             .clip(CircleShape)
-                            .background(DeletePillRed)
+                            .background(colorScheme.error)
                             .clickable(enabled = !isRemoving) {
                                 triggerRemove()
                             },
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.Delete,
+                            imageVector = Icons.Rounded.Delete,
                             contentDescription = stringResource(id = R.string.delete),
-                            tint = Color.White,
+                            tint = colorScheme.onError,
                             modifier = Modifier
                                 .size(22.dp)
                                 .graphicsLayer {
@@ -341,14 +338,14 @@ fun FavoriteTracksItem(
                 modifier = Modifier
                     .size(46.dp)
                     .clip(MaterialTheme.shapes.small)
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                    .background(colorScheme.surfaceContainerHigh),
             ) {
                 if (showFallbackIcon) {
                     Icon(
                         painter = painterResource(R.drawable.app_icon),
                         contentDescription = null,
                         modifier = Modifier.size(22.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                        tint = colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                     )
                 }
                 if (imageRequest != null) {
@@ -371,6 +368,7 @@ fun FavoriteTracksItem(
                     style = typography.bodyMedium,
                     fontSize = 15.sp,
                     lineHeight = 16.sp,
+                    color = if (isPlaying) colorScheme.primary else colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -379,7 +377,7 @@ fun FavoriteTracksItem(
                         text = item.subtitle,
                         style = typography.bodySmall,
                         fontSize = 12.5.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -391,7 +389,7 @@ fun FavoriteTracksItem(
                 Icon(
                     painter = painterResource(id = R.drawable.circle_check_filled),
                     contentDescription = stringResource(id = R.string.downloaded),
-                    tint = colorPalette.iconColor,
+                    tint = colorScheme.primary,
                     modifier = Modifier.size(18.dp),
                 )
             }
@@ -399,7 +397,7 @@ fun FavoriteTracksItem(
             if (isPlaying) {
                 Spacer(modifier = Modifier.width(8.dp))
                 MusicBars(
-                    color = colorPalette.accent,
+                    color = colorScheme.primary,
                     modifier = Modifier.height(18.dp),
                 )
             }
@@ -407,9 +405,9 @@ fun FavoriteTracksItem(
             Spacer(modifier = Modifier.width(8.dp))
 
             Icon(
-                imageVector = Icons.Outlined.MoreVert,
+                imageVector = Icons.Rounded.MoreVert,
                 contentDescription = null,
-                tint = colorPalette.iconColor,
+                tint = colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(22.dp),
             )
         }

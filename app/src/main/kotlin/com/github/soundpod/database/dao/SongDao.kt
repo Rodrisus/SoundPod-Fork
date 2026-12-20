@@ -81,6 +81,10 @@ interface SongDao {
                 SortOrder.Ascending -> localSongsByArtistsAsc()
                 SortOrder.Descending -> localSongsByArtistsDesc()
             }
+            SongSortBy.AlbumOrder -> when (sortOrder) {
+                SortOrder.Ascending -> localSongsByRowIdAsc()
+                SortOrder.Descending -> localSongsByRowIdDesc()
+            }
         }
     }
 
@@ -101,6 +105,10 @@ interface SongDao {
             SongSortBy.Artist -> when (sortOrder) {
                 SortOrder.Ascending -> songsByArtistsAsc()
                 SortOrder.Descending -> songsByArtistsDesc()
+            }
+            SongSortBy.AlbumOrder -> when (sortOrder) {
+                SortOrder.Ascending -> songsByRowIdAsc()
+                SortOrder.Descending -> songsByRowIdDesc()
             }
         }
     }

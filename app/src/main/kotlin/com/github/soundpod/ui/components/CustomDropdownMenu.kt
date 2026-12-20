@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenuItem as Material3DropdownMenuItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.MenuItemColors
 import androidx.compose.material3.Surface
@@ -55,9 +56,8 @@ import androidx.compose.ui.util.lerp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
-import com.github.core.ui.LocalAppearance
 
-private val MenuCornerRadius = 18.dp
+private val MenuCornerRadius = 20.dp
 private val MenuCornerShape = RoundedCornerShape(MenuCornerRadius)
 private val ExpandSpringSpec = spring(
     dampingRatio = 0.88f,
@@ -115,7 +115,7 @@ fun CustomDropdownMenu(
     anchorIcon: (@Composable () -> Unit)? = null,
     content: @Composable CustomDropdownMenuScope.() -> Unit,
 ) {
-    val (colorPalette) = LocalAppearance.current
+    val menuContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh
     val currentOnDismissRequest by rememberUpdatedState(onDismissRequest)
 
     val transitionState = remember { MutableTransitionState(initialState = false) }
@@ -133,8 +133,8 @@ fun CustomDropdownMenu(
             ) { if (it) 1f else 0f }
 
             val startColor =
-                if (anchorColor == Color.Unspecified) colorPalette.boxColor else anchorColor
-            val endColor = colorPalette.boxColor
+                if (anchorColor == Color.Unspecified) menuContainerColor else anchorColor
+            val endColor = menuContainerColor
 
             val startPad = 16.dp
             val topPad = 8.dp
@@ -342,7 +342,7 @@ fun CustomDropdownMenu(
                             shape = MenuCornerShape
                             clip = false
                         },
-                    color = colorPalette.boxColor,
+                    color = menuContainerColor,
                     shape = MenuCornerShape,
                     shadowElevation = 0.dp,
                 ) {

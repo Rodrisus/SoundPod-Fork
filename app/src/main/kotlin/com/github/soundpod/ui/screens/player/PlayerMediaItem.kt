@@ -57,6 +57,12 @@ fun PlayerMediaItem(
         ?.cleanArtistSeparators()
         .orEmpty()
 
+    val titleStyle = if (contentAlignment == Alignment.Start) {
+        MaterialTheme.typography.titleMedium
+    } else {
+        MaterialTheme.typography.titleLarge
+    }
+
     Column(
         horizontalAlignment = contentAlignment,
         modifier = modifier
@@ -68,13 +74,13 @@ fun PlayerMediaItem(
                 ?: stringResource(R.string.no_song_playing),
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.basicMarquee(),
-            style = MaterialTheme.typography.titleMedium.copy(
-                fontWeight = FontWeight.ExtraBold,
+            style = titleStyle.copy(
+                fontWeight = FontWeight.Bold,
             ),
             maxLines = 1,
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(3.dp))
 
         Box(
             modifier = Modifier
@@ -82,12 +88,15 @@ fun PlayerMediaItem(
                 .clickable(
                     enabled = onGoToArtist != null && currentItem != null,
                     onClick = onGoToArtist ?: {},
-                ),
+                )
+                .padding(horizontal = if (contentAlignment == Alignment.CenterHorizontally) 8.dp else 0.dp, vertical = 2.dp),
         ) {
             Text(
                 text = displayedArtist,
-                color = MaterialTheme.colorScheme.onSurface,
-                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    fontWeight = FontWeight.Medium
+                ),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

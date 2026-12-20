@@ -15,6 +15,10 @@
     <string name="unfollow">Dejar de seguir</string>
     <string name="followed_artists">Artistas seguidos</string>
     <string name="offline">Sin conexión</string>
+    <string name="library">Biblioteca</string>
+    <string name="library_all">Todo</string>
+    <string name="library_subtitle">Toda tu música guardada en un solo lugar</string>
+    <string name="album_order">Orden del álbum</string>
     <string name="playlist_name_hint">Introduce el nombre</string>
     <string name="cancel">Cancelar</string>
     <string name="done">Hecho</string>
@@ -368,4 +372,13 @@
     <string name="no_search_history_description">Escribe para buscar canciones, álbumes o artistas</string>
     <string name="not_interested">No me interesa</string>
     <string name="undo_not_interested">Deshacer no me interesa</string>
+    <string name="dynamic_album_theme">Dinámico (Portada)</string>
+    <string name="dynamic_album_theme_description">Adapta los colores de la app y del reproductor a la canción actual</string>
+    <string name="solid_dynamic">Sólido dinámico</string>
+    <string name="solid_dynamic_description">Fondo sólido limpio adaptado al color de la portada</string>
+    <string name="resync_lyrics">Sincronizar</string>
+    <string name="synced_lyrics_badge">Sincronizada</string>
+    <string name="word_synced_lyrics_badge">En vivo</string>
+    <string name="unsynced_lyrics_badge">Auto-desplazamiento</string>
+    <string name="lyrics_auto_scroll_hint">Sincronización estimada · Desplazamiento automático</string>
 </resources>

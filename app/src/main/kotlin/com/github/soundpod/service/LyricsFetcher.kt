@@ -116,6 +116,13 @@ object LyricsFetcher {
         return state == ATTEMPT_WITH_DURATION || (!hasDuration && state == ATTEMPT_WITHOUT_DURATION)
     }
 
+    fun invalidateLyricsCache(mediaId: String) {
+        if (!isFetchableId(mediaId)) return
+        notFoundCache.remove(mediaId)
+        betterLyricsAttemptState.remove(mediaId)
+        memoryCache.remove(mediaId)
+    }
+
     suspend fun fetchLyrics(
         mediaId: String,
         mediaItem: MediaItem? = null,

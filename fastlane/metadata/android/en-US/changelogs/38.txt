@@ -1,5 +1,7 @@
-• Versión inicial del fork configurada para compilación y publicación automática en GitHub Releases
-• Actualización de Gradle a 9.3.1 y Android Gradle Plugin (AGP) a 9.1.1 para compatibilidad con JDK 21
-• Simplificación de variantes de compilación (APK única) con soporte para sobrescribir versionCode y versionName desde CI
-• Versionado automático basado en Semantic Versioning (MAJOR.MINOR.PATCH) según Conventional Commits e incremento continuo de versionCode
-• Generación automática de notas de versión categorizadas y checksum SHA-256 en cada release
+• Compatibilidad añadida con Android 6.0 Marshmallow (minSdk 23)
+• Optimización profunda con detección automática para Huawei Y6 II (desactiva blur, Lottie, shimmer y animaciones pesadas, limita caché/decodificación de portadas a RGB_565, libera memoria en onTrimMemory y ajusta búfer de ExoPlayer)
+• Interfaz adaptada automáticamente al tamaño de pantalla del Huawei Y6 II manteniendo el diseño estándar en otros dispositivos
+• Renovación visual completa a Material Design 3 Expressive con tipografía Poppins local y nuevo icono vectorial puro (sin imágenes IA)
+• Nueva barra de navegación inferior de 3 botones (Inicio, Buscar, Biblioteca) que integra favoritos, playlists, canciones, álbumes, artistas, descargas e historial sin pestañas superiores pesadas
+• Las canciones en álbumes ahora se ordenan por defecto según el orden original del álbum
+• Publicación automática de APK release optimizada en GitHub Releases con versionado automático y notas categorizadas

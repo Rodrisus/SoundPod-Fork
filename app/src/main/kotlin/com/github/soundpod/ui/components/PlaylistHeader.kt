@@ -1,6 +1,5 @@
 package com.github.soundpod.ui.components
 
-import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
@@ -20,20 +19,17 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.github.core.ui.LocalAppearance
 import com.github.soundpod.R
 import com.github.soundpod.ui.screens.player.CustomAnimatedVisibility
 import kotlinx.coroutines.delay
@@ -45,9 +41,7 @@ fun PlaylistHeader(
     onSelectAllToggle: () -> Unit,
     onClearQueue: () -> Unit
 ) {
-    val ctx = LocalContext.current
-    val (colorPalette) = LocalAppearance.current
-
+    val colorScheme = MaterialTheme.colorScheme
     var isClearExpanded by remember { mutableStateOf(false) }
 
     LaunchedEffect(isEditMode) {
@@ -61,14 +55,15 @@ fun PlaylistHeader(
         }
     }
 
+    if (!isEditMode) return
+
     Column {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-
             AnimatedVisibility(
                 visible = isEditMode,
                 enter = fadeIn() + expandHorizontally(expandFrom = Alignment.Start),
@@ -76,13 +71,13 @@ fun PlaylistHeader(
             ) {
                 Box(
                     modifier = Modifier
-                        .padding(end = 16.dp)
+                        .minimumInteractiveComponentSize()
                         .size(22.dp)
                         .clip(CircleShape)
-                        .background(if (isAllSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
+                        .background(if (isAllSelected) colorScheme.primary else Color.Transparent)
                         .border(
                             width = 1.5.dp,
-                            color = if (isAllSelected) MaterialTheme.colorScheme.primary else colorPalette.text.copy(alpha = 0.5f),
+                            color = if (isAllSelected) colorScheme.primary else colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                             shape = CircleShape
                         )
                         .clickable { onSelectAllToggle() },
@@ -94,31 +89,13 @@ fun PlaylistHeader(
                         exit = scaleOut() + fadeOut()
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Check,
-                            contentDescription = "Select All",
-                            tint = MaterialTheme.colorScheme.onPrimary,
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = stringResource(R.string.select_all),
+                            tint = colorScheme.onPrimary,
                             modifier = Modifier.size(14.dp)
                         )
                     }
                 }
-            }
-
-            Box(
-                modifier = Modifier
-                    .size(32.dp)
-                    .clip(CircleShape)
-                    .background(colorPalette.glass)
-                    .clickable {
-                        Toast.makeText(ctx, "Function not setup yet", Toast.LENGTH_SHORT).show()
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.add),
-                    contentDescription = "add",
-                    tint = colorPalette.text,
-                    modifier = Modifier.size(22.dp)
-                )
             }
 
             Spacer(modifier = Modifier.weight(1f))
@@ -130,10 +107,13 @@ fun PlaylistHeader(
             ) {
                 Box(
                     modifier = Modifier
-                        .height(32.dp)
-                        .defaultMinSize(minWidth = 32.dp)
+                        .minimumInteractiveComponentSize()
+                        .height(36.dp)
+                        .defaultMinSize(minWidth = 36.dp)
                         .clip(CircleShape)
-                        .background(colorPalette.glass)
+                        .background(
+                            if (isClearExpanded) colorScheme.errorContainer else colorScheme.surfaceContainerHighest
+                        )
                         .clickable {
                             if (!isClearExpanded) {
                                 isClearExpanded = true
@@ -148,7 +128,7 @@ fun PlaylistHeader(
                                 stiffness = 150f
                             )
                         )
-                        .padding(horizontal = if (isClearExpanded) 14.dp else 0.dp),
+                        .padding(horizontal = if (isClearExpanded) 16.dp else 0.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     AnimatedContent(
@@ -165,15 +145,15 @@ fun PlaylistHeader(
                         if (expanded) {
                             Text(
                                 text = stringResource(R.string.clear),
-                                color = colorPalette.text,
+                                color = colorScheme.onErrorContainer,
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.SemiBold
                             )
                         } else {
                             Icon(
-                                imageVector = Icons.Default.Clear,
+                                imageVector = Icons.Rounded.Clear,
                                 contentDescription = stringResource(R.string.clear_queue),
-                                tint = colorPalette.text,
+                                tint = colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -185,7 +165,7 @@ fun PlaylistHeader(
         HorizontalDivider(
             modifier = Modifier.padding(horizontal = 12.dp),
             thickness = 0.5.dp,
-            color = colorPalette.text.copy(alpha = 0.1f)
+            color = colorScheme.outlineVariant.copy(alpha = 0.5f)
         )
     }
 }

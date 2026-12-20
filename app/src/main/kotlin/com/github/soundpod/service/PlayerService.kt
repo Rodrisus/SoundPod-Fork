@@ -37,6 +37,7 @@ import androidx.media3.exoplayer.audio.DefaultAudioSink.DefaultAudioProcessorCha
 import androidx.media3.exoplayer.audio.MediaCodecAudioRenderer
 import androidx.media3.exoplayer.audio.SilenceSkippingAudioProcessor
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
+import com.github.core.ui.DeviceProfile
 import com.github.innertube.models.NavigationEndpoint
 import com.github.soundpod.R
 import com.github.soundpod.db
@@ -172,9 +173,11 @@ class PlayerService : InvincibleService(), Player.Listener,
         isRunning = true
         widgetUpdater = WidgetUpdater(applicationContext, coroutineScope)
 
+        val deviceProfile = DeviceProfile.detect(applicationContext)
+        val notifBitmapDp = if (deviceProfile.isLowEndDevice) 192 else 256
         bitmapProvider = BitmapProvider(
             context = applicationContext,
-            bitmapSize = (256 * resources.displayMetrics.density).roundToInt(),
+            bitmapSize = (notifBitmapDp * resources.displayMetrics.density).roundToInt(),
             colorProvider = { isSystemInDarkMode ->
                 if (isSystemInDarkMode) Color.BLACK else Color.WHITE
             }
@@ -194,14 +197,27 @@ class PlayerService : InvincibleService(), Player.Listener,
         preCacheManager = PreCacheManager(this, cacheManager, mediaSourceProvider, downloadManager)
         mediaSourceProvider.setPreCacheManager(preCacheManager)
 
-        val loadControl = DefaultLoadControl.Builder()
-            .setBufferDurationsMs(
-                1000, // minBufferMs
-                5000, // maxBufferMs
-                500, // bufferForPlaybackMs
-                1000 // bufferForPlaybackAfterRebufferMs
-            )
-            .build()
+        val loadControl = if (deviceProfile.isLowEndDevice) {
+            DefaultLoadControl.Builder()
+                .setBufferDurationsMs(
+                    8_000, // minBufferMs
+                    20_000, // maxBufferMs
+                    1_000, // bufferForPlaybackMs
+                    2_000 // bufferForPlaybackAfterRebufferMs
+                )
+                .setTargetBufferBytes(8 * 1024 * 1024)
+                .setPrioritizeTimeOverSizeThresholds(false)
+                .build()
+        } else {
+            DefaultLoadControl.Builder()
+                .setBufferDurationsMs(
+                    1_500, // minBufferMs
+                    15_000, // maxBufferMs
+                    500, // bufferForPlaybackMs
+                    1_000 // bufferForPlaybackAfterRebufferMs
+                )
+                .build()
+        }
 
         player = ExoPlayer.Builder(this, createRendersFactory(), mediaSourceProvider.createMediaSourceFactory())
             .setLoadControl(loadControl)

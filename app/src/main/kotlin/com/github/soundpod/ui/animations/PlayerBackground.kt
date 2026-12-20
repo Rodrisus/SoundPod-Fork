@@ -5,31 +5,28 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.lerp
 import com.github.core.ui.LocalAppearance
+import com.github.core.ui.LocalDeviceProfile
 import com.github.core.visuals.BlurredBackground
-import com.github.core.visuals.ColorClusters
 import com.github.core.visuals.ThemedLottieBackground
-import com.github.core.visuals.adaptToTheme
-import com.github.core.visuals.extractColorClusters
+import com.github.soundpod.ui.styling.AlbumThemeController
 import com.github.soundpod.utils.rememberPreference
 
 const val PLAYER_BACKGROUND_STYLE_KEY = "player_background_style"
 
 object BackgroundStyles {
     const val OFF = -1
-    const val CROSS_FADE = 0
+    const val SOLID_DYNAMIC = 0
+    const val CROSS_FADE = SOLID_DYNAMIC
     const val ABSTRACT_1 = 1
     const val ABSTRACT_2 = 2
     const val ABSTRACT_3 = 3
@@ -46,70 +43,80 @@ fun PlayerBackground(
     expandProgress: Float = 0f,
     content: @Composable () -> Unit
 ) {
-    val currentStyle by rememberPreference(PLAYER_BACKGROUND_STYLE_KEY, BackgroundStyles.CROSS_FADE)
+    val currentStyle by rememberPreference(PLAYER_BACKGROUND_STYLE_KEY, BackgroundStyles.SOLID_DYNAMIC)
     val (colorPalette) = LocalAppearance.current
-    val context = LocalContext.current
-
-    val fallbackColor = colorPalette.accent
-
-    var clusters by remember { 
-        mutableStateOf(ColorClusters(fallbackColor, fallbackColor, fallbackColor, fallbackColor, fallbackColor, fallbackColor))
-    }
-
-    LaunchedEffect(thumbnailUrl, thumbnailCacheKey, colorPalette) {
-        clusters =
-            extractColorClusters(context, thumbnailUrl, fallbackColor, cacheKey = thumbnailCacheKey)
-    }
+    val profile = LocalDeviceProfile.current
+    val albumSeed by AlbumThemeController.seedColor.collectAsState()
 
     val isDark = colorPalette.isDark
-    val baseBackground = colorPalette.background0
-    val targetBackgroundColorRaw = remember(clusters, isDark, currentStyle) {
-        if (currentStyle == BackgroundStyles.OFF) {
-            baseBackground
-        } else {
-            val adapted = clusters.surface.adaptToTheme(isDark)
-            adapted.copy(alpha = if (isDark) 0.35f else 0.25f).compositeOver(baseBackground)
+    val baseBackground = MaterialTheme.colorScheme.background
+    val containerSurface = MaterialTheme.colorScheme.surfaceContainerLow
+    val primaryContainer = MaterialTheme.colorScheme.primaryContainer
+
+    // Rich, calm solid background adapted to the active album theme (zero gradient).
+    val targetSolidColor = remember(
+        currentStyle,
+        baseBackground,
+        containerSurface,
+        primaryContainer,
+        albumSeed,
+        isDark,
+        expandProgress
+    ) {
+        when (currentStyle) {
+            BackgroundStyles.OFF -> baseBackground
+            BackgroundStyles.SOLID_DYNAMIC -> {
+                val expandedSurface = if (albumSeed != null) {
+                    lerp(
+                        containerSurface,
+                        primaryContainer,
+                        if (isDark) 0.24f else 0.14f
+                    )
+                } else {
+                    containerSurface
+                }
+                lerp(baseBackground, expandedSurface, expandProgress.coerceIn(0f, 1f))
+            }
+            else -> containerSurface
         }
     }
-    val targetBackgroundColor by animateColorAsState(
-        targetValue = targetBackgroundColorRaw,
-        animationSpec = tween(1200),
-        label = "targetBackgroundColor"
-    )
+
+    val resolvedSolidColor = if (profile.isLowEndDevice) {
+        targetSolidColor
+    } else {
+        val animated by animateColorAsState(
+            targetValue = targetSolidColor,
+            animationSpec = tween(420),
+            label = "solidPlayerBackground"
+        )
+        animated
+    }
+
+    if (profile.isLowEndDevice ||
+        currentStyle == BackgroundStyles.OFF ||
+        currentStyle == BackgroundStyles.SOLID_DYNAMIC
+    ) {
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .background(resolvedSolidColor)
+        ) {
+            content()
+        }
+        return
+    }
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(targetBackgroundColor)
+            .background(resolvedSolidColor)
     ) {
-        Box(modifier = Modifier
-            .fillMaxSize()
-            .alpha(expandProgress)) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .alpha(expandProgress)
+        ) {
             when (currentStyle) {
-                BackgroundStyles.OFF -> {
-                    // Already handled by targetBackgroundColor
-                }
-                BackgroundStyles.CROSS_FADE -> {
-                    val staticColor by animateColorAsState(
-                        targetValue = clusters.c1,
-                        animationSpec = tween(1000),
-                        label = "staticColor"
-                    )
-                    Box(Modifier
-                        .fillMaxSize()
-                        .background(baseBackground))
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    0f to staticColor.copy(alpha = if (isDark) 0.45f else 0.35f),
-                                    0.5f to staticColor.copy(alpha = if (isDark) 0.45f else 0.35f),
-                                    1f to Color.Transparent
-                                )
-                            )
-                    )
-                }
                 BackgroundStyles.BLURRED -> {
                     BlurredBackground(
                         thumbnailUrl = thumbnailUrl,
@@ -117,6 +124,7 @@ fun PlayerBackground(
                         modifier = Modifier.fillMaxSize()
                     )
                 }
+
                 else -> {
                     ThemedLottieBackground(
                         animationNumber = currentStyle,

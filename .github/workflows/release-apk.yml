@@ -283,9 +283,14 @@ jobs:
           fi
 
       - name: Build Release APK
+        env:
+          JAVA_TOOL_OPTIONS: "-Xmx4096m -XX:MaxMetaspaceSize=1024m"
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease \
+            --no-daemon \
+            --stacktrace \
+            -Dorg.gradle.jvmargs="-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
             -PreleaseVersionCode="${{ needs.version.outputs.version_code }}" \
             -PreleaseVersionName="${{ needs.version.outputs.version_name }}"
 

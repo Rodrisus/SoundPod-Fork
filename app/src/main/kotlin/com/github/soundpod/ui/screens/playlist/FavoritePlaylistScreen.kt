@@ -5,9 +5,10 @@ import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,7 +23,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import com.github.core.ui.LocalAppearance
 import com.github.soundpod.R
 import com.github.soundpod.db
 import com.github.soundpod.models.Playlist
@@ -47,7 +47,7 @@ fun FavoritePlaylistScreen(
 
     var isRenaming by rememberSaveable { mutableStateOf(false) }
     var isDeleting by rememberSaveable { mutableStateOf(false) }
-    val (colorPalette) = LocalAppearance.current
+    val colorScheme = MaterialTheme.colorScheme
 
     var isEditMode by remember { mutableStateOf(false) }
     var selectedUids by remember { mutableStateOf(emptySet<String>()) }
@@ -87,15 +87,15 @@ fun FavoritePlaylistScreen(
                 Text(
                     text = playlist?.name ?: "",
                     style = typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colorPalette.text,
+                    fontWeight = FontWeight.Bold,
+                    color = colorScheme.onBackground,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = pluralStringResource(id = R.plurals.number_of_songs, count = songCount, songCount),
                     style = typography.bodySmall,
-                    color = colorPalette.text.copy(alpha = 0.7f)
+                    color = colorScheme.onSurfaceVariant
                 )
             }
         },
@@ -104,9 +104,9 @@ fun FavoritePlaylistScreen(
                 onClick = onSearchClick
             ) {
                 Icon(
-                    imageVector = Icons.Default.Search,
-                    contentDescription = "Search",
-                    tint = colorPalette.text
+                    imageVector = Icons.Rounded.Search,
+                    contentDescription = stringResource(R.string.search),
+                    tint = colorScheme.onSurfaceVariant
                 )
             }
         },
@@ -115,7 +115,7 @@ fun FavoritePlaylistScreen(
                 text = {
                     Text(
                         text = stringResource(R.string.rename_playlist),
-                        color = colorPalette.text,
+                        color = colorScheme.onSurface,
                         style = typography.bodyLarge
                     )
                 },
@@ -128,7 +128,7 @@ fun FavoritePlaylistScreen(
                 text = {
                     Text(
                         text = stringResource(R.string.delete_playlist),
-                        color = colorPalette.text,
+                        color = colorScheme.onSurface,
                         style = typography.bodyLarge
                     )
                 },
@@ -141,7 +141,7 @@ fun FavoritePlaylistScreen(
                 text = {
                     Text(
                         text = stringResource(id = R.string.settings),
-                        color = colorPalette.text,
+                        color = colorScheme.onSurface,
                         style = typography.bodyLarge
                     )
                 },

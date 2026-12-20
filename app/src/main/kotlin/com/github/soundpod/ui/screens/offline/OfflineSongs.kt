@@ -85,6 +85,7 @@ fun OfflineSongs(
                             SongSortBy.PlayTime -> if (sortOrder == SortOrder.Ascending) favSongs.sortedBy { it.totalPlayTimeMs } else favSongs.sortedByDescending { it.totalPlayTimeMs }
                             SongSortBy.DateAdded -> if (sortOrder == SortOrder.Ascending) favSongs.sortedBy { it.likedAt } else favSongs.sortedByDescending { it.likedAt }
                             SongSortBy.Artist -> if (sortOrder == SortOrder.Ascending) favSongs.sortedBy { it.artistsText.toString() } else favSongs.sortedByDescending { it.artistsText.toString() }
+                            SongSortBy.AlbumOrder -> if (sortOrder == SortOrder.Ascending) favSongs else favSongs.reversed()
                         }
                     }
                     .flowOn(Dispatchers.IO)
@@ -107,6 +108,7 @@ fun OfflineSongs(
                                 SongSortBy.PlayTime -> if (sortOrder == SortOrder.Ascending) songs.sortedBy { it.totalPlayTimeMs } else songs.sortedByDescending { it.totalPlayTimeMs }
                                 SongSortBy.DateAdded -> if (sortOrder == SortOrder.Ascending) songs else songs.reversed()
                                 SongSortBy.Artist -> if (sortOrder == SortOrder.Ascending) songs.sortedBy { it.artistsText.toString() } else songs.sortedByDescending { it.artistsText.toString() }
+                                SongSortBy.AlbumOrder -> if (sortOrder == SortOrder.Ascending) songs else songs.reversed()
                             }
                         }
                 }

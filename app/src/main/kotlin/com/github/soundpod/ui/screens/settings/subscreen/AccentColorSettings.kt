@@ -23,21 +23,23 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonColors
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -59,10 +61,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.github.core.ui.LocalAppearance
 import com.github.soundpod.R
 import com.github.soundpod.enums.AccentColorMode
 import com.github.soundpod.ui.screens.settings.SettingsGroup
+import com.github.soundpod.ui.styling.AlbumThemeController
 import com.github.soundpod.utils.accentColorModeKey
 import com.github.soundpod.utils.customAccentColorKey
 import com.github.soundpod.utils.defaultAccentColorArgb
@@ -92,15 +94,10 @@ private fun encodeSavedColors(colors: List<Int>): String =
 fun AccentColorSettingsContent() {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
-    val (colorPalette) = LocalAppearance.current
+    val colorScheme = MaterialTheme.colorScheme
+    val albumSeedColor by AlbumThemeController.seedColor.collectAsState()
 
-    val defaultAccentMode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        AccentColorMode.System
-    } else {
-        AccentColorMode.Custom
-    }
-
-    var accentColorMode by rememberPreference(accentColorModeKey, defaultAccentMode)
+    var accentColorMode by rememberPreference(accentColorModeKey, AccentColorMode.Dynamic)
     var customAccentColor by rememberPreference(customAccentColorKey, defaultAccentColorArgb)
     var savedAccentColorsRaw by rememberPreference(savedAccentColorsKey, "")
     var showAddColorDialog by remember { mutableStateOf(false) }
@@ -140,7 +137,7 @@ fun AccentColorSettingsContent() {
         Build.VERSION.SDK_INT < Build.VERSION_CODES.S &&
         accentColorMode == AccentColorMode.System
     ) {
-        AccentColorMode.Custom
+        AccentColorMode.Dynamic
     } else {
         accentColorMode
     }
@@ -173,6 +170,17 @@ fun AccentColorSettingsContent() {
         SettingsGroup(
             title = stringResource(id = R.string.style)
         ) {
+            AccentOptionItem(
+                title = stringResource(id = R.string.dynamic_album_theme),
+                description = stringResource(id = R.string.dynamic_album_theme_description),
+                previewColor = albumSeedColor ?: MaterialTheme.colorScheme.primary,
+                selected = effectiveMode == AccentColorMode.Dynamic,
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    accentColorMode = AccentColorMode.Dynamic
+                }
+            )
+
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 AccentOptionItem(
                     title = stringResource(id = R.string.System_default),
@@ -200,7 +208,7 @@ fun AccentColorSettingsContent() {
             AccentOptionItem(
                 title = stringResource(id = R.string.off),
                 description = stringResource(id = R.string.off_description),
-                previewColor = colorPalette.text,
+                previewColor = colorScheme.onSurface,
                 selected = effectiveMode == AccentColorMode.Off,
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -219,26 +227,26 @@ fun AccentColorSettingsContent() {
                     .fillMaxWidth()
                     .padding(16.dp)
                     .alpha(if (effectiveMode == AccentColorMode.Custom) 1f else 0.75f),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 DefaultAccentColorPresets.forEach { preset ->
                     val isSelected = effectiveMode == AccentColorMode.Custom &&
                         customAccentColor == preset.toArgb()
 
                     Box(
-                        modifier = Modifier
-                            .size(46.dp),
+                        modifier = Modifier.size(48.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Box(
                             modifier = Modifier
+                                .minimumInteractiveComponentSize()
                                 .size(42.dp)
                                 .clip(CircleShape)
                                 .background(preset)
                                 .border(
                                     width = if (isSelected) 2.5.dp else 1.dp,
-                                    color = if (isSelected) colorPalette.text else colorPalette.text.copy(alpha = 0.2f),
+                                    color = if (isSelected) colorScheme.onSurface else colorScheme.outlineVariant,
                                     shape = CircleShape
                                 )
                                 .clickable {
@@ -250,7 +258,7 @@ fun AccentColorSettingsContent() {
                         ) {
                             if (isSelected) {
                                 Icon(
-                                    imageVector = Icons.Default.Check,
+                                    imageVector = Icons.Rounded.Check,
                                     contentDescription = null,
                                     tint = if (preset.luminance() > 0.5f) Color.Black else Color.White,
                                     modifier = Modifier.size(20.dp)
@@ -266,17 +274,18 @@ fun AccentColorSettingsContent() {
                         customAccentColor == savedArgb
 
                     Box(
-                        modifier = Modifier.size(46.dp),
+                        modifier = Modifier.size(48.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Box(
                             modifier = Modifier
+                                .minimumInteractiveComponentSize()
                                 .size(42.dp)
                                 .clip(CircleShape)
                                 .background(savedColor)
                                 .border(
                                     width = if (isSelected) 2.5.dp else 1.dp,
-                                    color = if (isSelected) colorPalette.text else colorPalette.text.copy(alpha = 0.2f),
+                                    color = if (isSelected) colorScheme.onSurface else colorScheme.outlineVariant,
                                     shape = CircleShape
                                 )
                                 .clickable {
@@ -288,7 +297,7 @@ fun AccentColorSettingsContent() {
                         ) {
                             if (isSelected) {
                                 Icon(
-                                    imageVector = Icons.Default.Check,
+                                    imageVector = Icons.Rounded.Check,
                                     contentDescription = null,
                                     tint = if (savedColor.luminance() > 0.5f) Color.Black else Color.White,
                                     modifier = Modifier.size(20.dp)
@@ -299,10 +308,11 @@ fun AccentColorSettingsContent() {
                         Box(
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
-                                .size(16.dp)
+                                .minimumInteractiveComponentSize()
+                                .size(18.dp)
                                 .clip(CircleShape)
-                                .background(colorPalette.boxColor)
-                                .border(1.dp, colorPalette.text.copy(alpha = 0.35f), CircleShape)
+                                .background(colorScheme.surfaceContainerHigh)
+                                .border(1.dp, colorScheme.outlineVariant, CircleShape)
                                 .clickable {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     savedAccentColorsRaw = encodeSavedColors(savedColorInts - savedArgb)
@@ -310,10 +320,10 @@ fun AccentColorSettingsContent() {
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = null,
-                                tint = colorPalette.text,
-                                modifier = Modifier.size(10.dp)
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = stringResource(id = R.string.delete),
+                                tint = colorScheme.onSurface,
+                                modifier = Modifier.size(11.dp)
                             )
                         }
                     }
@@ -321,17 +331,18 @@ fun AccentColorSettingsContent() {
 
                 if (savedColorInts.size < maxSavedAccentColors) {
                     Box(
-                        modifier = Modifier.size(46.dp),
+                        modifier = Modifier.size(48.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Box(
                             modifier = Modifier
+                                .minimumInteractiveComponentSize()
                                 .size(42.dp)
                                 .clip(CircleShape)
-                                .background(colorPalette.glass)
+                                .background(colorScheme.surfaceContainerHigh)
                                 .border(
                                     width = 1.dp,
-                                    color = colorPalette.text.copy(alpha = 0.25f),
+                                    color = colorScheme.outlineVariant,
                                     shape = CircleShape
                                 )
                                 .clickable {
@@ -343,7 +354,7 @@ fun AccentColorSettingsContent() {
                             Icon(
                                 painter = painterResource(id = R.drawable.add),
                                 contentDescription = stringResource(id = R.string.add),
-                                tint = colorPalette.text,
+                                tint = colorScheme.onSurface,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -381,7 +392,7 @@ fun AccentColorSettingsContent() {
                             Text(
                                 text = stringResource(id = R.string.accent_color),
                                 style = MaterialTheme.typography.bodyLarge,
-                                color = colorPalette.text
+                                color = colorScheme.onSurface
                             )
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -396,7 +407,7 @@ fun AccentColorSettingsContent() {
                                     ) {
                                         Text(
                                             text = stringResource(id = R.string.save),
-                                            color = colorPalette.accent
+                                            color = colorScheme.primary
                                         )
                                     }
                                 }
@@ -405,13 +416,13 @@ fun AccentColorSettingsContent() {
                                         .size(24.dp)
                                         .clip(CircleShape)
                                         .background(currentCustomColor)
-                                        .border(1.dp, colorPalette.text.copy(alpha = 0.25f), CircleShape)
+                                        .border(1.dp, colorScheme.outlineVariant, CircleShape)
                                 )
                                 Text(
                                     text = String.format(Locale.US, "#%06X", 0xFFFFFF and currentCustomColor.toArgb()),
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.Medium,
-                                    color = colorPalette.text
+                                    color = colorScheme.onSurface
                                 )
                             }
                         }
@@ -480,7 +491,7 @@ private fun AddAccentColorDialog(
     onDismiss: () -> Unit,
     onSave: (Color) -> Unit,
 ) {
-    val colorPalette = LocalAppearance.current.colorPalette
+    val colorScheme = MaterialTheme.colorScheme
     val initialHsv = remember(initialColor) {
         FloatArray(3).also { android.graphics.Color.colorToHSV(initialColor.toArgb(), it) }
     }
@@ -497,7 +508,7 @@ private fun AddAccentColorDialog(
         Surface(
             shape = RoundedCornerShape(28.dp),
             tonalElevation = 6.dp,
-            color = colorPalette.boxColor,
+            color = colorScheme.surfaceContainerHigh,
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -512,7 +523,7 @@ private fun AddAccentColorDialog(
                     Text(
                         text = stringResource(id = R.string.add_custom),
                         style = MaterialTheme.typography.titleLarge,
-                        color = colorPalette.text
+                        color = colorScheme.onSurface
                     )
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -523,13 +534,13 @@ private fun AddAccentColorDialog(
                                 .size(24.dp)
                                 .clip(CircleShape)
                                 .background(pickedColor)
-                                .border(1.dp, colorPalette.text.copy(alpha = 0.25f), CircleShape)
+                                .border(1.dp, colorScheme.outlineVariant, CircleShape)
                         )
                         Text(
                             text = String.format(Locale.US, "#%06X", 0xFFFFFF and pickedColor.toArgb()),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Medium,
-                            color = colorPalette.text
+                            color = colorScheme.onSurface
                         )
                     }
                 }
@@ -582,13 +593,13 @@ private fun AddAccentColorDialog(
                     TextButton(onClick = onDismiss) {
                         Text(
                             text = stringResource(id = R.string.cancel),
-                            color = colorPalette.text
+                            color = colorScheme.onSurfaceVariant
                         )
                     }
                     TextButton(onClick = { onSave(pickedColor) }) {
                         Text(
                             text = stringResource(id = R.string.save),
-                            color = colorPalette.text
+                            color = colorScheme.primary
                         )
                     }
                 }
@@ -605,7 +616,7 @@ private fun AccentOptionItem(
     selected: Boolean,
     onClick: () -> Unit
 ) {
-    val (colorPalette) = LocalAppearance.current
+    val colorScheme = MaterialTheme.colorScheme
 
     Row(
         modifier = Modifier
@@ -616,11 +627,9 @@ private fun AccentOptionItem(
     ) {
         RadioButton(
             selected = selected,
-            colors = RadioButtonColors(
-                selectedColor = colorPalette.accent,
-                unselectedColor = colorPalette.iconColor,
-                disabledSelectedColor = colorPalette.textDisabled,
-                disabledUnselectedColor = colorPalette.textDisabled
+            colors = RadioButtonDefaults.colors(
+                selectedColor = colorScheme.primary,
+                unselectedColor = colorScheme.onSurfaceVariant
             ),
             onClick = null
         )
@@ -629,12 +638,12 @@ private fun AccentOptionItem(
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
-                color = colorPalette.text
+                color = colorScheme.onSurface
             )
             Text(
                 text = description,
                 style = MaterialTheme.typography.bodySmall,
-                color = colorPalette.accent
+                color = colorScheme.onSurfaceVariant
             )
         }
         Spacer(modifier = Modifier.width(12.dp))
@@ -643,7 +652,7 @@ private fun AccentOptionItem(
                 .size(22.dp)
                 .clip(CircleShape)
                 .background(previewColor)
-                .border(1.dp, colorPalette.text.copy(alpha = 0.25f), CircleShape)
+                .border(1.dp, colorScheme.outlineVariant, CircleShape)
         )
     }
 }
@@ -657,21 +666,17 @@ private fun ColorGradientSlider(
     gradientColors: List<Color>,
     thumbColor: Color
 ) {
-    val colorPalette = LocalAppearance.current.colorPalette
-    val sliderState = rememberSliderState(
-        value = value,
-        trackRange = valueRange
-    )
-    sliderState.value = value
+    val colorScheme = MaterialTheme.colorScheme
 
     Column {
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall,
-            color = colorPalette.textSecondary
+            color = colorScheme.onSurfaceVariant
         )
         Slider(
-            state = sliderState,
+            value = value,
+            valueRange = valueRange,
             onValueChange = onValueChange,
             modifier = Modifier.fillMaxWidth(),
             thumb = {
@@ -679,7 +684,7 @@ private fun ColorGradientSlider(
                     modifier = Modifier
                         .size(20.dp)
                         .background(thumbColor, CircleShape)
-                        .border(2.dp, colorPalette.text, CircleShape)
+                        .border(2.dp, colorScheme.onSurface, CircleShape)
                 )
             },
             track = {
@@ -689,7 +694,7 @@ private fun ColorGradientSlider(
                         .height(12.dp)
                         .clip(CircleShape)
                         .background(Brush.horizontalGradient(gradientColors))
-                        .border(1.dp, colorPalette.text.copy(alpha = 0.2f), CircleShape)
+                        .border(1.dp, colorScheme.outlineVariant, CircleShape)
                 )
             },
             colors = SliderDefaults.colors(

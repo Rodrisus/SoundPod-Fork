@@ -27,6 +27,20 @@ class LyricsViewModel : ViewModel() {
     private var currentDurationSeconds: Int? = null
     private var loadJob: Job? = null
 
+    fun retryLyrics(
+        mediaId: String?,
+        mediaMetadata: MediaMetadata? = null,
+        durationMs: Long? = null
+    ) {
+        if (mediaId.isNullOrBlank()) return
+        LyricsFetcher.invalidateLyricsCache(mediaId)
+        currentMediaId = null
+        currentDurationSeconds = null
+        _lyricsData.value = LyricsData.None
+        _isLoading.value = true
+        loadLyrics(mediaId, mediaMetadata, durationMs)
+    }
+
     fun loadLyrics(
         mediaId: String?,
         mediaMetadata: MediaMetadata? = null,

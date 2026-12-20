@@ -62,11 +62,8 @@ fun SettingsScreen(
         else -> stringResource(R.string.settings)
     }
 
-    val (colorPalette) = LocalAppearance.current
-
     StaticScreenLayout(
         title = title,
-        titleColor = colorPalette.accent,
         shape = MaterialTheme.shapes.extraLarge,
         onBackClick = onBackClick,
         scrollable = screenId != SettingsDestinations.ADD_TO_PLAYLIST,

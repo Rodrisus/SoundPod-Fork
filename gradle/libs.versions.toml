@@ -3,9 +3,9 @@ activity = "1.13.0"
 agp = "9.1.1"
 brotli = "0.1.2"
 coil = "3.6.3"
-compose-bom = "2026.12.00"
+compose-bom = "2026.05.01"
 compose-shimmer = "1.5.0"
-datastore-preferences = "1.3.0"
+datastore-preferences = "1.2.0"
 desugaring = "2.1.5"
 fragment = "1.9.1"
 
@@ -20,19 +20,19 @@ ktor = "3.6.2"
 material-motion = "2.0.1"
 media = "1.8.0"
 media3 = "1.11.1"
-navigation = "2.10.2"
+navigation = "2.9.6"
 okhttp = "5.5.1"
-palette-ktx = "1.1.0"
+palette-ktx = "1.0.0"
 preference-ktx = "1.2.1"
 reorderable = "3.1.0"
 room = "2.8.5"
-runtime = "1.13.1"
+runtime = "1.10.2"
 swipe = "1.3.0"
 core-ktx = "1.19.1"
 core-splashscreen = "1.2.0"
 material = "1.14.0"
 detekt = "1.23.8"
-work-runtime-ktx = "2.12.0"
+work-runtime-ktx = "2.11.0"
 newpipe-extractor = "v0.27.1"
 documentfile = "1.1.0"
 
@@ -49,7 +49,7 @@ compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = 
 compose-animation = { module = "androidx.compose.animation:animation" }
 compose-foundation = { module = "androidx.compose.foundation:foundation" }
 compose-ui-fonts = { module = "androidx.compose.ui:ui-text-google-fonts" }
-compose-material3 = { group = "androidx.compose.material3", name = "material3" }
+compose-material3 = { group = "androidx.compose.material3", name = "material3", version = "1.5.0-alpha25" }
 compose-material-icons = { group = "androidx.compose.material", name = "material-icons-extended" }
 compose-navigation = { group = "androidx.navigation", name = "navigation-compose", version.ref = "navigation" }
 compose-shimmer = { group = "com.valentinilk.shimmer", name = "compose-shimmer", version.ref = "compose-shimmer" }
@@ -90,7 +90,7 @@ material = { group = "com.google.android.material", name = "material", version.r
 
 detekt_compose = { module = "io.nlopez.compose.rules:detekt", version = "0.6.10" }
 detekt_formatting = { module = "io.gitlab.arturbosch.detekt:detekt-formatting", version.ref = "detekt" }
-palette = { module = "androidx.palette:palette", version = "1.1.0" }
+palette = { module = "androidx.palette:palette", version = "1.0.0" }
 compose_lottie = { module = "com.airbnb.android:lottie-compose", version = "6.7.1" }
 work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "work-runtime-ktx" }
 newpipe-extractor = { group = "com.github.TeamNewPipe", name = "NewPipeExtractor", version.ref = "newpipe-extractor" }

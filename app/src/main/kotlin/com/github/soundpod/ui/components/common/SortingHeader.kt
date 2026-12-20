@@ -4,19 +4,20 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuItemColors
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,7 +31,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.github.core.ui.LocalAppearance
 import com.github.soundpod.R
 import com.github.soundpod.models.SortBy
 import com.github.soundpod.ui.components.CustomDropdownMenu
@@ -45,7 +45,6 @@ fun <T : SortBy> SortingHeader(
     onShuffleClick: (() -> Unit)? = null
 ) {
     var isSorting by rememberSaveable { mutableStateOf(false) }
-    val colorPalette = LocalAppearance.current.colorPalette
 
     Row(
         modifier = Modifier.padding(horizontal = 12.dp),
@@ -55,29 +54,30 @@ fun <T : SortBy> SortingHeader(
             icon = IconSource.Icon(painterResource(id = R.drawable.sorting)),
             title = stringResource(id = sortBy.text),
             onClick = { isSorting = true },
-            modifier = Modifier.clip(shape = RoundedCornerShape(18.dp)),
+            modifier = Modifier
+                .heightIn(min = 48.dp)
+                .clip(shape = RoundedCornerShape(18.dp)),
             fillMaxWidth = false,
-            padding = PaddingValues(horizontal = 2.dp, vertical = 2.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            padding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         )
 
         Spacer(modifier = Modifier.weight(1f))
         if (onPlayClick != null) {
             ActionButton(
-                icon = Icons.Default.PlayArrow,
-                contentDescription = "Play All",
+                icon = Icons.Rounded.PlayArrow,
+                contentDescription = stringResource(id = R.string.play_all),
                 onClick = onPlayClick
             )
         }
         if (onPlayClick != null && onShuffleClick != null) {
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(6.dp))
         }
 
-        // Optional Shuffle Button
         if (onShuffleClick != null) {
             ActionButton(
-                icon = Icons.Default.Shuffle,
-                contentDescription = "Shuffle Play",
+                icon = Icons.Rounded.Shuffle,
+                contentDescription = stringResource(id = R.string.shuffle),
                 onClick = onShuffleClick
             )
         }
@@ -89,17 +89,19 @@ fun <T : SortBy> SortingHeader(
         ) {
             sortByEntries.forEach { entry ->
                 val isSelected = sortBy == entry
+                val itemColor = if (isSelected) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                }
                 DropdownMenuItem(
                     text = {
                         Text(text = stringResource(id = entry.text))
                     },
-                    colors = MenuItemColors(
-                        textColor = if (isSelected) colorPalette.accent else colorPalette.text,
-                        leadingIconColor = if (isSelected) colorPalette.accent else colorPalette.text,
-                        trailingIconColor = if (isSelected) colorPalette.accent else colorPalette.text,
-                        disabledTextColor = colorPalette.text.copy(alpha = 0.38f),
-                        disabledLeadingIconColor = colorPalette.text.copy(alpha = 0.38f),
-                        disabledTrailingIconColor = colorPalette.text.copy(alpha = 0.38f),
+                    colors = MenuDefaults.itemColors(
+                        textColor = itemColor,
+                        leadingIconColor = itemColor,
+                        trailingContentColor = MaterialTheme.colorScheme.primary,
                     ),
                     onClick = {
                         isSorting = false
@@ -112,11 +114,10 @@ fun <T : SortBy> SortingHeader(
                         )
                     },
                     trailingIcon = {
-
-                        if (sortBy == entry) {
+                        if (isSelected) {
                             Icon(
-                                imageVector = Icons.Default.Check,
-                                contentDescription = "Selected"
+                                imageVector = Icons.Rounded.Check,
+                                contentDescription = null
                             )
                         }
                     }
@@ -133,21 +134,18 @@ fun ActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colorPalette = LocalAppearance.current.colorPalette
-    IconButton(
+    FilledTonalIconButton(
         onClick = onClick,
-        colors = IconButtonDefaults.iconButtonColors(
-            containerColor = colorPalette.glass,
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         ),
         modifier = modifier
-            .size(32.dp)
     ) {
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = MaterialTheme.colorScheme.onSecondaryContainer,
-            modifier = Modifier
-                .size(22.dp)
+            modifier = Modifier.size(22.dp)
         )
     }
 }

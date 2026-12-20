@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,8 +20,8 @@ import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.rounded.Clear
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -162,12 +163,12 @@ fun NewSearchLayout(
             BasicTextField(
                 state = textFieldState,
                 lineLimits = TextFieldLineLimits.SingleLine,
-                textStyle = typography.bodyMedium.copy(
+                textStyle = typography.bodyLarge.copy(
                     fontWeight = FontWeight.Medium,
-                    color = colorPalette.text,
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontSize = 18.sp
                 ),
-                cursorBrush = SolidColor(colorPalette.text),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                 modifier = Modifier
                     .fillMaxWidth()
                     .focusRequester(focusRequester),
@@ -180,7 +181,7 @@ fun NewSearchLayout(
                             Text(
                                 text = stringResource(R.string.search),
                                 style = typography.bodyLarge,
-                                color = colorPalette.text.copy(alpha = 0.5f)
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                             )
                         }
                         innerTextField()
@@ -203,9 +204,9 @@ fun NewSearchLayout(
                 if (isEmpty) {
                     IconButton(onClick = { launchVoiceSearch() }) {
                         Icon(
-                            imageVector = Icons.Outlined.Mic,
+                            imageVector = Icons.Rounded.Mic,
                             contentDescription = stringResource(id = R.string.voice_search),
-                            tint = colorPalette.text
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 } else {
@@ -218,9 +219,9 @@ fun NewSearchLayout(
                         }
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Clear,
+                            imageVector = Icons.Rounded.Clear,
                             contentDescription = stringResource(id = R.string.clear_search),
-                            tint = colorPalette.text
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -264,7 +265,9 @@ fun NewSearchLayout(
                     }
                 } else {
                     SettingsCard {
-                        LazyColumn {
+                        LazyColumn(
+                            contentPadding = PaddingValues(bottom = playerPadding)
+                        ) {
                             suggestionsResult?.getOrNull()?.let { suggestions ->
                                 items(items = suggestions) { suggestion ->
                                     SettingRow(
@@ -274,7 +277,7 @@ fun NewSearchLayout(
                                     )
                                     HorizontalDivider(
                                         modifier = Modifier.padding(horizontal = 18.dp),
-                                        color = colorPalette.text.copy(alpha = 0.1f)
+                                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                                     )
                                 }
                             }
@@ -299,14 +302,18 @@ fun NewSearchLayout(
             }
 
             else -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    //empty state
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(bottom = playerPadding),
+                    contentAlignment = Alignment.Center
+                ) {
                     SettingsColumn(
                         title = stringResource(R.string.no_search_history),
                         description = stringResource(id = R.string.no_search_history_description),
                         titleAlignment = TextAlign.Center,
                         titleStyle = typography.titleMedium,
-                        descriptionColor = colorPalette.accent,
+                        descriptionColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         descriptionAlignment = TextAlign.Center
                     )
                 }

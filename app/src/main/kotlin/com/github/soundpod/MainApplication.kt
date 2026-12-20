@@ -15,13 +15,17 @@ import coil3.decode.DataSource
 import coil3.disk.DiskCache
 import coil3.disk.directory
 import coil3.intercept.Interceptor
+import coil3.memory.MemoryCache
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.ImageResult
 import coil3.request.SuccessResult
+import coil3.request.allowRgb565
 import coil3.request.crossfade
 import coil3.size.Dimension
+import coil3.size.Precision
 import coil3.size.Size
+import com.github.core.ui.DeviceProfile
 import com.github.innertube.Innertube
 import com.github.innertube.models.Thumbnail
 import com.github.soundpod.enums.CoilDiskCacheMaxSize
@@ -58,20 +62,41 @@ class MainApplication : Application(), SingletonImageLoader.Factory {
         }.start()
     }
 
+    @Suppress("DEPRECATION")
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= TRIM_MEMORY_RUNNING_LOW) {
+            SingletonImageLoader.get(this).memoryCache?.clear()
+        }
+    }
+
     @OptIn(UnstableApi::class)
     override fun newImageLoader(context: PlatformContext): ImageLoader {
+        val profile = DeviceProfile.detect(this)
+        val userMaxBytes = preferences.getEnum(
+            coilDiskCacheMaxSizeKey,
+            CoilDiskCacheMaxSize.`128MB`
+        ).bytes
+        val diskCacheMaxBytes = if (profile.isLowEndDevice) {
+            minOf(userMaxBytes, profile.imageDiskCacheBytes)
+        } else {
+            userMaxBytes
+        }
+
         val diskCache = DiskCache.Builder()
             .directory(cacheDir.resolve("coil"))
-            .maxSizeBytes(
-                preferences.getEnum(
-                    coilDiskCacheMaxSizeKey,
-                    CoilDiskCacheMaxSize.`128MB`
-                ).bytes
-            )
+            .maxSizeBytes(diskCacheMaxBytes)
+            .build()
+
+        val memoryCache = MemoryCache.Builder()
+            .maxSizePercent(this, profile.imageMemoryCachePercent)
             .build()
 
         return ImageLoader.Builder(this)
-            .crossfade(true)
+            .crossfade(profile.enableImageCrossfade)
+            .allowRgb565(profile.isLowEndDevice)
+            .precision(if (profile.isLowEndDevice) Precision.INEXACT else Precision.EXACT)
+            .memoryCache(memoryCache)
             .components {
                 add(Interceptor { chain ->
                     val baseRequest = chain.request
@@ -203,8 +228,10 @@ class MainApplication : Application(), SingletonImageLoader.Factory {
         BitmapFactory.decodeByteArray(artworkBytes, 0, artworkBytes.size, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext null
 
-        val targetWidth = (size.width as? Dimension.Pixels)?.px ?: 1024
-        val targetHeight = (size.height as? Dimension.Pixels)?.px ?: 1024
+        val profile = DeviceProfile.detect(appContext)
+        val cap = profile.maxBitmapDecodePx
+        val targetWidth = minOf((size.width as? Dimension.Pixels)?.px ?: cap, cap)
+        val targetHeight = minOf((size.height as? Dimension.Pixels)?.px ?: cap, cap)
 
         var sampleSize = 1
         while ((bounds.outWidth / (sampleSize * 2)) >= targetWidth &&
@@ -215,7 +242,11 @@ class MainApplication : Application(), SingletonImageLoader.Factory {
 
         val decodeOptions = BitmapFactory.Options().apply {
             inSampleSize = sampleSize
-            inPreferredConfig = Bitmap.Config.ARGB_8888
+            inPreferredConfig = if (profile.isLowEndDevice) {
+                Bitmap.Config.RGB_565
+            } else {
+                Bitmap.Config.ARGB_8888
+            }
         }
         val bitmap = BitmapFactory.decodeByteArray(artworkBytes, 0, artworkBytes.size, decodeOptions)
             ?: return@withContext null

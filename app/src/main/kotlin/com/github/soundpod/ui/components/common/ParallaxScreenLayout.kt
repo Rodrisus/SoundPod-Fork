@@ -24,7 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -59,7 +59,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
-import com.github.core.ui.LocalAppearance
 import com.github.soundpod.LocalPlayerPadding
 import com.github.soundpod.R
 import com.github.soundpod.ui.components.AdaptiveThumbnail
@@ -84,9 +83,7 @@ fun ParallaxScreenLayout(
     backIcon: Int = R.drawable.arrow_back,
     shape: Shape = MaterialTheme.shapes.extraLarge,
     headerTitle: String? = null,
-
-    ) {
-    val (colorPalette) = LocalAppearance.current
+) {
     val density = LocalDensity.current
     val landscape = isLandscape
 
@@ -95,7 +92,7 @@ fun ParallaxScreenLayout(
     val topBarHeightPx = with(density) { remember(topBarHeight) { topBarHeight.toPx() } }
 
     Scaffold(
-        containerColor = colorPalette.background4,
+        containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { innerPadding ->
         val playerPadding = LocalPlayerPadding.current
@@ -259,12 +256,12 @@ fun ParallaxScreenLayout(
                     )
                     Text(
                         text = headerTitle ?: "",
-                        style = typography.titleMedium.copy(fontWeight = FontWeight.Normal),
-                        color = colorPalette.text,
+                        style = typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onBackground,
                         textAlign = TextAlign.Center,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.fillMaxWidth(0.50f)
+                        modifier = Modifier.fillMaxWidth(0.65f)
                     )
                 }
             }
@@ -284,7 +281,7 @@ fun ParallaxScreenLayout(
                             this.shape = shape
                             clip = true
                         },
-                    color = colorPalette.mainBackground,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
                 ) {
                     Column(
                         modifier = Modifier.fillMaxSize()
@@ -307,7 +304,7 @@ fun ParallaxScreenLayout(
                                 painter = painterResource(backIcon),
                                 contentDescription = "Back",
                                 modifier = Modifier.size(18.dp),
-                                tint = colorPalette.text,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
@@ -327,9 +324,9 @@ fun ParallaxScreenLayout(
                         Box(contentAlignment = Alignment.TopEnd) {
                             IconButton(onClick = { showDropDown = true }) {
                                 Icon(
-                                    imageVector = Icons.Default.MoreVert,
+                                    imageVector = Icons.Rounded.MoreVert,
                                     contentDescription = "More Options",
-                                    tint = colorPalette.text,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(24.dp)
                                 )
                             }

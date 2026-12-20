@@ -7,6 +7,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,10 +22,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
-import com.github.core.ui.LocalAppearance
 import com.github.innertube.Innertube
 import com.github.innertube.requests.playlistPage
 import com.github.innertube.requests.playlistPageContinuation
@@ -57,7 +58,7 @@ fun OnlinePlaylistScreen(
     onGoToArtist: (String) -> Unit,
 ) {
     val context = LocalContext.current
-    val (colorPalette) = LocalAppearance.current
+    val colorScheme = MaterialTheme.colorScheme
     var playlistPage: Innertube.PlaylistOrAlbumPage? by remember(browseId) { mutableStateOf(null) }
     var isLoadingMore by remember { mutableStateOf(false) }
     var localPlaylist: Playlist? by remember { mutableStateOf(null) }
@@ -134,8 +135,8 @@ fun OnlinePlaylistScreen(
         title = {
             Text(
                 text = playlistPage?.title.orEmpty(),
-                color = colorPalette.text,
-                style = typography.titleMedium,
+                color = colorScheme.onBackground,
+                style = typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -159,7 +160,7 @@ fun OnlinePlaylistScreen(
                         contentDescription = stringResource(
                             if (isBookmarked) R.string.remove_from_favorites else R.string.add_to_playlist
                         ),
-                        tint = if (isBookmarked) colorPalette.accent else colorPalette.text,
+                        tint = if (isBookmarked) colorScheme.primary else colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -170,7 +171,7 @@ fun OnlinePlaylistScreen(
                 text = {
                     Text(
                         text = stringResource(id = R.string.share),
-                        color = colorPalette.text,
+                        color = colorScheme.onSurface,
                         style = typography.bodyLarge
                     )
                 },

@@ -3,6 +3,7 @@ package com.github.soundpod.enums
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.TrendingUp
+import androidx.compose.material.icons.outlined.FormatListNumbered
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.SortByAlpha
@@ -29,5 +30,9 @@ enum class SongSortBy(
     Artist(
         text = R.string.artist,
         icon = Icons.Outlined.Person
+    ),
+    AlbumOrder(
+        text = R.string.album_order,
+        icon = Icons.Outlined.FormatListNumbered
     )
 }

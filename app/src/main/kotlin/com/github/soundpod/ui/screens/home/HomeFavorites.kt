@@ -13,7 +13,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,7 +29,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.github.core.ui.LocalAppearance
 import com.github.soundpod.LocalPlayerPadding
 import com.github.soundpod.LocalPlayerServiceBinder
 import com.github.soundpod.R
@@ -95,7 +94,7 @@ fun FavoritesMainContent(
     onFavoriteArtistClick: (String) -> Unit,
     onPlayTracks: () -> Unit
 ) {
-    val (colorPalette) = LocalAppearance.current
+    val colorScheme = MaterialTheme.colorScheme
     val noFavorites = viewModel.favoriteSongs.isEmpty() &&
             viewModel.favoriteAlbums.isEmpty() &&
             viewModel.favoriteArtists.isEmpty()
@@ -113,7 +112,7 @@ fun FavoritesMainContent(
                     text = stringResource(R.string.no_favorites),
                     style = MaterialTheme.typography.titleLarge,
                     textAlign = TextAlign.Center,
-                    color = colorPalette.accent
+                    color = colorScheme.primary
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
@@ -162,14 +161,14 @@ fun FavoritesMainContent(
                         modifier = Modifier.onGloballyPositioned { coordsHolder.coordinates = it },
                         title = title,
                         subtitle = subtitle,
-                        icon = IconSource.Vector(imageVector = Icons.Default.MusicNote),
+                        icon = IconSource.Vector(imageVector = Icons.Rounded.MusicNote),
                         thumbnailUrls = thumbnailUrls,
                         thumbnailCacheKeys = thumbnailCacheKeys,
                         onClick = {
                             val opened = expandController?.open(
                                 target = FavoriteExpandTarget.FavoriteTracks,
                                 cardCoordinates = coordsHolder.coordinates,
-                                cardColor = colorPalette.cardColor,
+                                cardColor = colorScheme.surfaceContainerLow,
                                 title = title,
                                 subtitle = subtitle,
                                 thumbnailUrl = thumbnailUrls.firstOrNull(),
@@ -198,14 +197,14 @@ fun FavoritesMainContent(
                     modifier = Modifier.onGloballyPositioned { coordsHolder.coordinates = it },
                     title = title,
                     label = label,
-                    icon = IconSource.Vector(imageVector = Icons.Default.MusicNote),
+                    icon = IconSource.Vector(imageVector = Icons.Rounded.MusicNote),
                     thumbnailUrls = thumbnailUrls,
                     thumbnailCacheKeys = listOf(cacheKey),
                     onClick = {
                         val opened = expandController?.open(
                             target = FavoriteExpandTarget.Album(album.id),
                             cardCoordinates = coordsHolder.coordinates,
-                            cardColor = colorPalette.cardColor,
+                            cardColor = colorScheme.surfaceContainerLow,
                             title = title,
                             label = label,
                             thumbnailUrl = thumbnailUrls.firstOrNull(),
@@ -232,14 +231,14 @@ fun FavoritesMainContent(
                     modifier = Modifier.onGloballyPositioned { coordsHolder.coordinates = it },
                     title = title,
                     label = label,
-                    icon = IconSource.Vector(imageVector = Icons.Default.MusicNote),
+                    icon = IconSource.Vector(imageVector = Icons.Rounded.MusicNote),
                     thumbnailUrls = thumbnailUrls,
                     thumbnailCacheKeys = listOf(cacheKey),
                     onClick = {
                         val opened = expandController?.open(
                             target = FavoriteExpandTarget.Artist(artist.id),
                             cardCoordinates = coordsHolder.coordinates,
-                            cardColor = colorPalette.cardColor,
+                            cardColor = colorScheme.surfaceContainerLow,
                             title = title,
                             label = label,
                             thumbnailUrl = thumbnailUrls.firstOrNull(),

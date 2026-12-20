@@ -23,18 +23,18 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.github.core.ui.LocalAppearance
 import com.github.soundpod.LocalPlayerPadding
 import com.github.soundpod.models.LocalMenuState
 import com.github.soundpod.models.Song
@@ -71,7 +71,7 @@ fun <T : SortBy> SongListContent(
     reorderableState: ReorderableLazyListState? = null,
 ) {
     val playerPadding = LocalPlayerPadding.current
-    val (colorPalette) = LocalAppearance.current
+    val colorScheme = MaterialTheme.colorScheme
     val menuState = LocalMenuState.current
 
     LazyColumn(
@@ -103,9 +103,9 @@ fun <T : SortBy> SongListContent(
             }
 
             val highlightColor = if (isPlaying) {
-                colorPalette.accent
+                colorScheme.primary
             } else {
-                colorPalette.text
+                colorScheme.onSurface
             }
 
             val content = @Composable { dragHandle: Modifier ->
@@ -120,13 +120,14 @@ fun <T : SortBy> SongListContent(
                     ) {
                         Box(
                             modifier = Modifier
-                                .padding(start = 16.dp, end = 4.dp)
+                                .padding(start = 8.dp)
+                                .minimumInteractiveComponentSize()
                                 .size(22.dp)
                                 .clip(CircleShape)
-                                .background(if (isChecked) MaterialTheme.colorScheme.primary else Color.Transparent)
+                                .background(if (isChecked) colorScheme.primary else Color.Transparent)
                                 .border(
                                     width = 1.5.dp,
-                                    color = if (isChecked) MaterialTheme.colorScheme.primary else colorPalette.text.copy(alpha = 0.5f),
+                                    color = if (isChecked) colorScheme.primary else colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                                     shape = CircleShape
                                 )
                                 .clickable { toggleSelection() },
@@ -138,9 +139,9 @@ fun <T : SortBy> SongListContent(
                                 exit = scaleOut() + fadeOut()
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.Check,
+                                    imageVector = Icons.Rounded.Check,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onPrimary,
+                                    tint = colorScheme.onPrimary,
                                     modifier = Modifier.size(14.dp)
                                 )
                             }
@@ -194,9 +195,9 @@ fun <T : SortBy> SongListContent(
                                         }
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Outlined.MoreVert,
+                                            imageVector = Icons.Rounded.MoreVert,
                                             contentDescription = "Menu",
-                                            tint = colorPalette.text
+                                            tint = colorScheme.onSurfaceVariant
                                         )
                                     }
                                 }

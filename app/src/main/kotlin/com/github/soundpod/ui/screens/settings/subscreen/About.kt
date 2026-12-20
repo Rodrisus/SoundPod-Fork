@@ -5,6 +5,7 @@ package com.github.soundpod.ui.screens.settings.subscreen
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
@@ -78,14 +79,12 @@ fun AboutSettingsContent(
             .fillMaxWidth()
             .padding(top = 8.dp, bottom = 16.dp)
     ) {
-        Icon(
-            painter = painterResource(id = R.drawable.app_icon),
-            contentDescription = null,
+        Image(
+            painter = painterResource(id = R.drawable.ic_soundpod_brand),
+            contentDescription = stringResource(id = R.string.app_name),
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
-                .width(125.dp)
-                .aspectRatio(1f),
-            tint = colorPalette.iconColor
+                .size(112.dp)
         )
 
         Text(

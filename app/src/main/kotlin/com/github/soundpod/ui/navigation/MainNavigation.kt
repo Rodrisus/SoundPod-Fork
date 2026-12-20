@@ -24,22 +24,23 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.navArgument
 import androidx.navigation.toRoute
 import com.github.soundpod.enums.BuiltInPlaylist
 import com.github.soundpod.ui.screens.album.AlbumScreen
 import com.github.soundpod.ui.screens.artist.ArtistScreen
 import com.github.soundpod.ui.screens.favorites.FavoriteTracksScreen
-import com.github.soundpod.ui.screens.home.style.SamsungHome
 import com.github.soundpod.ui.screens.home.style.SoundPodHome
+import com.github.soundpod.ui.screens.library.LibraryScreen
 import com.github.soundpod.ui.screens.offline.OfflineScreen
 import com.github.soundpod.ui.screens.playlist.FavoritePlaylistScreen
 import com.github.soundpod.ui.screens.playlist.OnlinePlaylistScreen
-import com.github.soundpod.utils.HomeStyle
-import com.github.soundpod.utils.homeStyleKey
-import com.github.soundpod.utils.rememberPreference
+import com.github.soundpod.ui.screens.search.NewSearchLayout
+import com.github.soundpod.ui.screens.search.SearchResult
 import kotlinx.coroutines.launch
 import kotlin.reflect.KClass
 
@@ -114,26 +115,90 @@ fun MainNavigation(
                 }
 
                 playerComposable(route = Routes.Home::class) {
-                    val homeStyle by rememberPreference(homeStyleKey, HomeStyle.SoundPodHome)
-                    when (homeStyle) {
-                        HomeStyle.SamsungHome -> SamsungHome(
-                            navController = navController,
-                            onSettingsClick = onNavigateToSettings,
-                            onFavoritesTracksClick = onNavigateToFavoritesTracks,
-                            onFavoritesClick = onNavigateToFavoritesTracks,
-                            onSearchClick = onNavigateToSearch,
-                            onHistoryClick = onNavigateToHistory
-                        )
+                    SoundPodHome(
+                        navController = navController,
+                        onSettingsClick = onNavigateToSettings,
+                        onFavoritesTracksClick = onNavigateToFavoritesTracks,
+                        onFavoritesPlaylistClick = onNavigateToFavoritesTracks,
+                        onSearchClick = onNavigateToSearch,
+                        onHistoryClick = onNavigateToHistory
+                    )
+                }
 
-                        HomeStyle.SoundPodHome -> SoundPodHome(
-                            navController = navController,
-                            onSettingsClick = onNavigateToSettings,
-                            onFavoritesTracksClick = onNavigateToFavoritesTracks,
-                            onFavoritesPlaylistClick = { navController.navigate(route = Routes.Playlist) },
-                            onSearchClick = onNavigateToSearch,
-                            onHistoryClick = onNavigateToHistory
-                        )
+                playerComposable(route = Routes.Search::class) {
+                    NewSearchLayout(
+                        initialTextInput = "",
+                        focusWhenReady = false,
+                        navController = navController,
+                        onBack = {
+                            navController.navigate(route = Routes.Home) {
+                                popUpTo(navController.graph.startDestinationId) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                        onAlbumClick = navigateToAlbum,
+                        onArtistClick = navigateToArtist,
+                        onPlaylistClick = { browseId ->
+                            navController.navigate(route = Routes.Playlist(id = browseId)) {
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        }
+                    )
+                }
+
+                composable(
+                    route = "${Routes.SearchResult}/{query}/{type}",
+                    arguments = listOf(
+                        navArgument("query") { type = NavType.StringType },
+                        navArgument("type") { type = NavType.StringType }
+                    )
+                ) { backStackEntry ->
+                    val query = backStackEntry.arguments?.getString("query") ?: ""
+                    val type = backStackEntry.arguments?.getString("type")
+
+                    SearchResult(
+                        navController = navController,
+                        query = query,
+                        resultType = type
+                    )
+
+                    BackHandler(enabled = sheetState.currentValue == SheetValue.Expanded) {
+                        scope.launch {
+                            sheetState.partialExpand()
+                        }
                     }
+                }
+
+                playerComposable(route = Routes.Library::class) {
+                    LibraryScreen(
+                        onSettingsClick = onNavigateToSettings,
+                        onFavoriteTracksClick = onNavigateToFavoritesTracks,
+                        onOfflineClick = {
+                            navController.navigate(route = Routes.BuiltInPlaylist(index = BuiltInPlaylist.Offline.ordinal)) {
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                        onHistoryClick = onNavigateToHistory,
+                        onAlbumClick = navigateToAlbum,
+                        onArtistClick = navigateToArtist,
+                        onBuiltInPlaylistClick = { index ->
+                            navController.navigate(route = Routes.BuiltInPlaylist(index = index)) {
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                        onLocalPlaylistClick = { playlist ->
+                            navController.navigate(route = Routes.LocalPlaylist(id = playlist.id)) {
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        }
+                    )
                 }
 
                 playerComposable(route = Routes.FavoriteTracks::class) {

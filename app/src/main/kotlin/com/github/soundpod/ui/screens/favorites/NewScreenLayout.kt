@@ -25,12 +25,12 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonColors
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.Scaffold
@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import coil3.compose.AsyncImage
 import com.github.core.ui.LocalAppearance
+import com.github.core.ui.LocalDeviceProfile
 import com.github.soundpod.LocalPlayerPadding
 import com.github.soundpod.R
 import com.github.soundpod.ui.components.CustomDropdownMenu
@@ -98,6 +99,8 @@ fun NewScreenLayout(
     content: @Composable (headerHeightDp: Dp) -> Unit,
 ) {
     val (colorPalette) = LocalAppearance.current
+    val deviceProfile = LocalDeviceProfile.current
+    val colorScheme = MaterialTheme.colorScheme
     val density = LocalDensity.current
     val view = LocalView.current
     val landscape = isLandscape
@@ -107,7 +110,7 @@ fun NewScreenLayout(
     val topBarHeightPx = with(density) { remember(topBarHeight) { topBarHeight.toPx() } }
 
     Scaffold(
-        containerColor = colorPalette.mainBackground,
+        containerColor = colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { innerPadding ->
         val playerPadding = LocalPlayerPadding.current
@@ -190,7 +193,9 @@ fun NewScreenLayout(
             var showDropDown by remember { mutableStateOf(false) }
 
             val recordForBlur =
-                (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) && enablePostSettleEffects
+                !deviceProfile.isLowEndDevice &&
+                    (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) &&
+                    enablePostSettleEffects
             val contentLayer = rememberGraphicsLayer()
 
             Box(
@@ -261,7 +266,7 @@ fun NewScreenLayout(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .background(
-                                    colorPalette.mainBackground.copy(alpha = 0.42f * topBarScrimAlpha)
+                                    colorScheme.background.copy(alpha = 0.42f * topBarScrimAlpha)
                                 )
                         )
                     } else {
@@ -269,7 +274,7 @@ fun NewScreenLayout(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .background(
-                                    colorPalette.mainBackground.copy(alpha = 0.82f * topBarScrimAlpha)
+                                    colorScheme.background.copy(alpha = 0.88f * topBarScrimAlpha)
                                 )
                         )
                     }
@@ -277,8 +282,8 @@ fun NewScreenLayout(
             }
 
             val topBarContentColor = lerp(
-                if (thumbnailUrl.isNullOrBlank()) colorPalette.text else Color.White,
-                colorPalette.text,
+                if (thumbnailUrl.isNullOrBlank()) colorScheme.onBackground else Color.White,
+                colorScheme.onBackground,
                 topBarScrimAlpha,
             )
 
@@ -290,20 +295,17 @@ fun NewScreenLayout(
                 ),
                 navigationIcon = {
                     onBackClick?.let {
-                        FilledIconButton(
+                        FilledTonalIconButton(
                             onClick = it,
-                            colors = IconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                contentColor = colorPalette.iconColor,
-                                disabledContainerColor = colorPalette.iconColor,
-                                disabledContentColor = colorPalette.iconColor,
+                            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                containerColor = colorScheme.surfaceContainerHigh,
+                                contentColor = colorScheme.onSurface,
                             )
                         ) {
                             Icon(
                                 painter = painterResource(backIcon),
                                 contentDescription = "Back",
                                 modifier = Modifier.size(18.dp),
-                                tint = colorPalette.iconColor,
                             )
                         }
                     }
@@ -323,7 +325,7 @@ fun NewScreenLayout(
                         Box(contentAlignment = Alignment.TopEnd) {
                             IconButton(onClick = { showDropDown = true }) {
                                 Icon(
-                                    imageVector = Icons.Default.MoreVert,
+                                    imageVector = Icons.Rounded.MoreVert,
                                     contentDescription = "More Options",
                                     tint = topBarContentColor,
                                     modifier = Modifier.size(24.dp),
@@ -353,7 +355,8 @@ fun NewScreenHeader(
     thumbnailCacheKey: String?,
     modifier: Modifier = Modifier,
 ) {
-    val (colorPalette) = LocalAppearance.current
+    val deviceProfile = LocalDeviceProfile.current
+    val colorScheme = MaterialTheme.colorScheme
     val density = LocalDensity.current
     val statusBarHeight = with(density) { WindowInsets.statusBars.getTop(this).toDp() }
 
@@ -381,10 +384,10 @@ fun NewScreenHeader(
         Brush.verticalGradient(*stops)
     }
 
-    val headerBrush = remember(colorPalette.mainBackground) {
+    val headerBrush = remember(colorScheme.background) {
         val fadeStart = 0.66f
         val fadeEnd = 1.0f
-        val transparentMainBg = colorPalette.mainBackground.copy(alpha = 0f)
+        val transparentMainBg = colorScheme.background.copy(alpha = 0f)
         val steps = 18
         val stops = buildList {
             add(0.0f to transparentMainBg)
@@ -393,9 +396,9 @@ fun NewScreenHeader(
                 val t = i.toFloat() / steps.toFloat()
                 val smoothT = t * t * (3f - (2f * t))
                 val stopPos = fadeStart + ((fadeEnd - fadeStart) * t)
-                add(stopPos to lerp(transparentMainBg, colorPalette.mainBackground, smoothT))
+                add(stopPos to lerp(transparentMainBg, colorScheme.background, smoothT))
             }
-            add(1.0f to colorPalette.mainBackground)
+            add(1.0f to colorScheme.background)
         }.toTypedArray()
         Brush.verticalGradient(*stops)
     }
@@ -405,7 +408,7 @@ fun NewScreenHeader(
             .fillMaxWidth()
             .height(headerHeightDp)
             .clipToBounds()
-            .background(colorPalette.mainBackground),
+            .background(colorScheme.background),
     ) {
         if (thumbnailRequest != null) {
             AsyncImage(
@@ -414,7 +417,7 @@ fun NewScreenHeader(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            if (!deviceProfile.isLowEndDevice && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 AsyncImage(
                     model = thumbnailRequest,
                     contentDescription = null,
@@ -469,7 +472,7 @@ fun NewScreenHeader(
                     Text(
                         text = headerTitle,
                         style = typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = colorPalette.text,
+                        color = colorScheme.onBackground,
                         textAlign = TextAlign.Center,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,

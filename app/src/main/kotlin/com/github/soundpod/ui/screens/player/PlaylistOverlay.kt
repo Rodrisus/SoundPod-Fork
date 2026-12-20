@@ -30,12 +30,13 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,7 +50,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Timeline
-import com.github.core.ui.LocalAppearance
 import com.github.soundpod.LocalPlayerServiceBinder
 import com.github.soundpod.models.LocalMenuState
 import com.github.soundpod.ui.components.CircleDragHandle
@@ -79,7 +79,7 @@ fun PlaylistOverlay(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val menuState = LocalMenuState.current
     val binder = LocalPlayerServiceBinder.current
-    val (colorPalette) = LocalAppearance.current
+    val colorScheme = MaterialTheme.colorScheme
 
     val displayedWindows = remember(state.windows, state.currentIndex) {
         if (state.windows.isEmpty()) {
@@ -190,13 +190,14 @@ fun PlaylistOverlay(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .padding(start = 16.dp, end = 4.dp)
+                                    .padding(start = 8.dp)
+                                    .minimumInteractiveComponentSize()
                                     .size(22.dp)
                                     .clip(CircleShape)
-                                    .background(if (isChecked) MaterialTheme.colorScheme.primary else Color.Transparent)
+                                    .background(if (isChecked) colorScheme.primary else Color.Transparent)
                                     .border(
                                         width = 1.5.dp,
-                                        color = if (isChecked) MaterialTheme.colorScheme.primary else colorPalette.text.copy(alpha = 0.5f),
+                                        color = if (isChecked) colorScheme.primary else colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                                         shape = CircleShape
                                     )
                                     .clickable {
@@ -214,9 +215,9 @@ fun PlaylistOverlay(
                                     exit = scaleOut() + fadeOut()
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Default.Check,
+                                        imageVector = Icons.Rounded.Check,
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onPrimary,
+                                        tint = colorScheme.onPrimary,
                                         modifier = Modifier.size(14.dp)
                                     )
                                 }
@@ -265,7 +266,7 @@ fun PlaylistOverlay(
                                                 )
                                             } else {
                                                 Icon(
-                                                    imageVector = Icons.Filled.PlayArrow,
+                                                    imageVector = Icons.Rounded.PlayArrow,
                                                     contentDescription = null,
                                                     modifier = Modifier.size(24.dp),
                                                     tint = MaterialTheme.colorScheme.onOverlay
@@ -301,9 +302,9 @@ fun PlaylistOverlay(
                                             }
                                         ) {
                                             Icon(
-                                                imageVector = Icons.Outlined.MoreVert,
+                                                imageVector = Icons.Rounded.MoreVert,
                                                 contentDescription = "Menu",
-                                                tint = colorPalette.text
+                                                tint = colorScheme.onSurfaceVariant
                                             )
                                         }
                                     }

@@ -39,6 +39,9 @@ sealed class Routes {
     data object FavoriteTracks
 
     @Serializable
+    data object Library
+
+    @Serializable
     data object History
 }
 

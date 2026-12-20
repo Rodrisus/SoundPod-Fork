@@ -89,6 +89,22 @@ fun googleFontsAvailable(): Boolean {
     }
 }
 
+private val googleSansFlexFontFamily = FontFamily(
+    Font(resId = R.font.google_sans_flex, weight = FontWeight.Light),
+    Font(resId = R.font.google_sans_flex, weight = FontWeight.Normal),
+    Font(resId = R.font.google_sans_flex, weight = FontWeight.Medium),
+    Font(resId = R.font.google_sans_flex, weight = FontWeight.SemiBold),
+    Font(resId = R.font.google_sans_flex, weight = FontWeight.Bold),
+)
+
+private val googleSansFontFamily = FontFamily(
+    Font(resId = R.font.google_sans, weight = FontWeight.Light),
+    Font(resId = R.font.google_sans, weight = FontWeight.Normal),
+    Font(resId = R.font.google_sans, weight = FontWeight.Medium),
+    Font(resId = R.font.google_sans, weight = FontWeight.SemiBold),
+    Font(resId = R.font.google_sans, weight = FontWeight.Bold),
+)
+
 private val poppinsFonts = listOf(
     Font(
         resId = R.font.poppins_w300,
@@ -116,6 +132,8 @@ private val poppinsFontFamily = FontFamily(poppinsFonts)
 
 @Parcelize
 enum class BuiltInFontFamily(internal val googleFont: @RawValue GoogleFont?) : Parcelable {
+    GoogleSansFlex(null),
+    GoogleSans(null),
     Poppins(null),
     Roboto(GoogleFont("Roboto")),
     Montserrat(GoogleFont("Montserrat")),
@@ -169,6 +187,8 @@ fun typographyOf(
     val textStyle = TextStyle(
         fontFamily = when {
             fontFamily == BuiltInFontFamily.System -> FontFamily.Default
+            fontFamily == BuiltInFontFamily.GoogleSansFlex -> googleSansFlexFontFamily
+            fontFamily == BuiltInFontFamily.GoogleSans -> googleSansFontFamily
             fontFamily.googleFont != null -> googleFontsFamilyFrom(fontFamily)
             else -> poppinsFontFamily
         },

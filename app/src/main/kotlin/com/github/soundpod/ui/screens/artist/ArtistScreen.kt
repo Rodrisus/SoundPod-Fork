@@ -5,11 +5,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,13 +15,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PersonAdd
-import androidx.compose.material.icons.filled.PersonRemove
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.rounded.PersonAdd
+import androidx.compose.material.icons.rounded.PersonRemove
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,7 +33,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
@@ -42,7 +41,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.media3.common.util.UnstableApi
-import com.github.core.ui.LocalAppearance
 import com.github.soundpod.LocalPlayerPadding
 import com.github.soundpod.R
 import com.github.soundpod.ui.components.common.ParallaxScreenLayout
@@ -66,7 +64,7 @@ fun ArtistScreen(
     viewModel: ArtistViewModel = viewModel(),
 ) {
     val playerPadding = LocalPlayerPadding.current
-    val (colorPalette) = LocalAppearance.current
+    val colorScheme = MaterialTheme.colorScheme
     val artist = viewModel.artist
     val artistPage = viewModel.artistPage
 
@@ -99,7 +97,7 @@ fun ArtistScreen(
             Text(
                 text = artist?.name.orEmpty(),
                 style = typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = colorPalette.text,
+                color = colorScheme.onBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -111,25 +109,25 @@ fun ArtistScreen(
                         if (artist?.bookmarkedAt != null) R.drawable.heart else R.drawable.heart_outline
                     ),
                     contentDescription = if (artist?.bookmarkedAt != null) "Unbookmark" else "Bookmark",
-                    tint = if (artist?.bookmarkedAt != null) colorPalette.accent else colorPalette.text,
+                    tint = if (artist?.bookmarkedAt != null) colorScheme.primary else colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(24.dp)
                 )
             }
 
             IconButton(onClick = { viewModel.toggleFollow() }) {
                 Icon(
-                    imageVector = if (artist?.followedAt != null) Icons.Default.PersonRemove else Icons.Default.PersonAdd,
+                    imageVector = if (artist?.followedAt != null) Icons.Rounded.PersonRemove else Icons.Rounded.PersonAdd,
                     contentDescription = if (artist?.followedAt != null) stringResource(R.string.unfollow) else stringResource(R.string.follow),
-                    tint = if (artist?.followedAt != null) colorPalette.accent else colorPalette.text,
+                    tint = if (artist?.followedAt != null) colorScheme.primary else colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(24.dp)
                 )
             }
 
             IconButton(onClick = onSearchClick) {
                 Icon(
-                    imageVector = Icons.Default.Search,
-                    contentDescription = "Search",
-                    tint = colorPalette.text
+                    imageVector = Icons.Rounded.Search,
+                    contentDescription = stringResource(R.string.search),
+                    tint = colorScheme.onSurfaceVariant
                 )
             }
         },
@@ -138,7 +136,7 @@ fun ArtistScreen(
                 text = {
                     Text(
                         text = stringResource(id = R.string.settings),
-                        color = colorPalette.text,
+                        color = colorScheme.onSurface,
                         style = typography.bodyLarge
                     )
                 },
@@ -158,32 +156,34 @@ fun ArtistScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState())
-                        .padding(vertical = 12.dp),
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
                 ) {
                     tabs.forEachIndexed { index, (_, titleRes) ->
                         val selected = pagerState.currentPage == index
-                        Box(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(
-                                    if (selected) colorPalette.accent else colorPalette.boxColor.copy(
-                                        alpha = 0.5f
-                                    )
-                                )
-                                .clickable {
-                                    coroutineScope.launch {
-                                        pagerState.animateScrollToPage(index)
-                                    }
+                        FilterChip(
+                            selected = selected,
+                            onClick = {
+                                coroutineScope.launch {
+                                    pagerState.animateScrollToPage(index)
                                 }
-                                .padding(horizontal = 12.dp, vertical = 6.dp)
-                        ) {
-                            Text(
-                                text = stringResource(titleRes),
-                                style = typography.labelMedium,
-                                color = if (selected) colorPalette.background1 else colorPalette.text
-                            )
-                        }
+                            },
+                            label = {
+                                Text(
+                                    text = stringResource(titleRes),
+                                    style = typography.labelLarge,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+                                )
+                            },
+                            shape = RoundedCornerShape(50),
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = colorScheme.primaryContainer,
+                                selectedLabelColor = colorScheme.onPrimaryContainer,
+                                containerColor = colorScheme.surfaceContainerHigh,
+                                labelColor = colorScheme.onSurfaceVariant
+                            ),
+                            border = null
+                        )
                     }
                 }
             }

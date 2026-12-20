@@ -11,27 +11,24 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.github.core.ui.LocalAppearance
+import com.github.core.ui.LocalDeviceProfile
 
 @Composable
 fun SettingsCard(
     modifier: Modifier = Modifier,
     shape: Shape = MaterialTheme.shapes.extraLarge,
-    color: Color = LocalAppearance.current.colorPalette.mainBackground,
-    elevation: Dp = 1.dp,
+    color: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    elevation: Dp = 0.dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val profile = LocalDeviceProfile.current
     Surface(
-        modifier = modifier
-            .fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         shape = shape,
         color = color,
-        shadowElevation = elevation
+        shadowElevation = if (profile.isLowEndDevice) 0.dp else elevation
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-        ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             content()
         }
     }

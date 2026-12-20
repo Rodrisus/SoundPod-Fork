@@ -410,24 +410,38 @@ object BetterLyricsClient {
         }
     }
 
+    private fun normalizeForMatch(value: String): String {
+        val decomposed = java.text.Normalizer.normalize(value.lowercase(), java.text.Normalizer.Form.NFD)
+        return decomposed
+            .replace(Regex("""\p{InCombiningDiacriticalMarks}+"""), "")
+            .replace(Regex("""[^\p{L}\p{N}\s]"""), " ")
+            .replace(Regex("""\s+"""), " ")
+            .trim()
+    }
+
     internal fun pickBestLrcLibRecord(
         records: List<LrcLibRecord>,
         targetSongs: List<String>,
         targetArtists: List<String>,
         durationSeconds: Int?
     ): LrcLibRecord? {
-        val syncedRecords = records.filter {
-            it.instrumental != true &&
-                (!it.syncedLyrics.isNullOrBlank() || (it.hasWordSync == true && !it.lyricsfile.isNullOrBlank()))
+        val validRecords = records.filter { it.instrumental != true }
+        if (validRecords.isEmpty()) return null
+
+        val syncedRecords = validRecords.filter {
+            !it.syncedLyrics.isNullOrBlank() || (it.hasWordSync == true && !it.lyricsfile.isNullOrBlank())
         }
-        if (syncedRecords.isEmpty()) return null
+        val candidates = syncedRecords.ifEmpty {
+            validRecords.filter { !it.plainLyrics.isNullOrBlank() }
+        }
+        if (candidates.isEmpty()) return null
 
-        val normalizedSongs = targetSongs.map { it.lowercase().trim() }
-        val normalizedArtists = targetArtists.map { it.lowercase().trim() }
+        val normalizedSongs = targetSongs.map { normalizeForMatch(it) }.filter { it.isNotEmpty() }
+        val normalizedArtists = targetArtists.map { normalizeForMatch(it) }.filter { it.isNotEmpty() }
 
-        val scored = syncedRecords.mapNotNull { record ->
-            val recTrack = (record.trackName ?: record.name)?.lowercase()?.trim().orEmpty()
-            val recArtist = record.artistName?.lowercase()?.trim().orEmpty()
+        val scored = candidates.mapNotNull { record ->
+            val recTrack = normalizeForMatch((record.trackName ?: record.name).orEmpty())
+            val recArtist = normalizeForMatch(record.artistName.orEmpty())
 
             val titleMatches = normalizedSongs.any { target ->
                 recTrack == target || recTrack.contains(target) || target.contains(recTrack)
@@ -439,7 +453,7 @@ object BetterLyricsClient {
 
             val durationScore = if (durationSeconds != null && record.duration != null) {
                 val diff = abs(record.duration - durationSeconds)
-                if (diff > 25.0) return@mapNotNull null
+                if (diff > 30.0) return@mapNotNull null
                 when {
                     diff <= 3.0 -> 100
                     diff <= 10.0 -> 70
@@ -450,9 +464,10 @@ object BetterLyricsClient {
             }
 
             val wordSyncBonus = if (record.hasWordSync == true && !record.lyricsfile.isNullOrBlank()) 120 else 0
+            val syncedBonus = if (!record.syncedLyrics.isNullOrBlank()) 80 else 0
             val exactTitleBonus = if (normalizedSongs.any { it == recTrack }) 30 else 0
             val exactArtistBonus = if (normalizedArtists.any { it == recArtist }) 20 else 0
-            record to (durationScore + wordSyncBonus + exactTitleBonus + exactArtistBonus)
+            record to (durationScore + wordSyncBonus + syncedBonus + exactTitleBonus + exactArtistBonus)
         }
 
         return scored.maxByOrNull { it.second }?.first

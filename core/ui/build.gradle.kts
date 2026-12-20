@@ -15,7 +15,7 @@ extensions.configure<LibraryExtension>("android") {
     compileSdkMinor = 1
 
     defaultConfig {
-        minSdk = 24
+        minSdk = 23
     }
 
     compileOptions {

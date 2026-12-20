@@ -58,11 +58,14 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import com.github.core.ui.DeviceProfile
 import com.github.innertube.Innertube
 import com.github.innertube.requests.playlistPage
 import com.github.innertube.requests.song
@@ -71,6 +74,8 @@ import com.github.soundpod.models.LocalMenuState
 import com.github.soundpod.models.MenuState
 import com.github.soundpod.service.PlayerService
 import com.github.soundpod.github.UpdateCheckWorker
+import com.github.soundpod.ui.components.BottomNavTab
+import com.github.soundpod.ui.components.SoundPodBottomBar
 import com.github.soundpod.ui.navigation.MainNavigation
 import com.github.soundpod.ui.navigation.Routes
 import com.github.soundpod.ui.navigation.SettingsDestinations
@@ -198,9 +203,10 @@ class MainActivity : FragmentActivity() {
                 }
             }
 
+            val deviceProfile = remember(context) { DeviceProfile.detect(context) }
             val navBarsBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-            LaunchedEffect(navBarsBottom) {
-                playerBottomPadding = 60.dp + navBarsBottom
+            LaunchedEffect(navBarsBottom, deviceProfile) {
+                playerBottomPadding = deviceProfile.miniPlayerHeight + deviceProfile.bottomBarHeight + navBarsBottom
             }
             LaunchedEffect(playerState.currentValue) {
                 isPlayerExpanded = playerState.currentValue == SheetValue.Expanded
@@ -246,6 +252,32 @@ class MainActivity : FragmentActivity() {
                 searchTransitionProgress = if (supportFragmentManager.backStackEntryCount > 0) 1f else 0f
             }
 
+            DisposableEffect(binder, context) {
+                val player = binder?.player
+                if (player == null) return@DisposableEffect onDispose {}
+
+                val listener = object : Player.Listener {
+                    override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                        scope.launch {
+                            com.github.soundpod.ui.styling.AlbumThemeController.updateFromMediaItem(
+                                context = context.applicationContext,
+                                mediaItem = mediaItem
+                            )
+                        }
+                    }
+                }
+                player.addListener(listener)
+                scope.launch {
+                    com.github.soundpod.ui.styling.AlbumThemeController.updateFromMediaItem(
+                        context = context.applicationContext,
+                        mediaItem = player.currentMediaItem
+                    )
+                }
+                onDispose {
+                    player.removeListener(listener)
+                }
+            }
+
             AppTheme(
                 darkTheme = darkTheme,
                 usePureBlack = false,
@@ -254,6 +286,34 @@ class MainActivity : FragmentActivity() {
                 Box(
                     modifier = Modifier.fillMaxSize()
                 ) {
+                    val navBackStackEntry by navController.currentBackStackEntryAsState()
+                    val currentDestination = navBackStackEntry?.destination
+                    val currentTab = when {
+                        currentDestination?.hasRoute<Routes.Search>() == true -> BottomNavTab.Search
+                        currentDestination?.route?.startsWith(Routes.SearchResult.toString()) == true -> BottomNavTab.Search
+                        currentDestination?.hasRoute<Routes.Library>() == true ||
+                            currentDestination?.hasRoute<Routes.FavoriteTracks>() == true ||
+                            currentDestination?.hasRoute<Routes.BuiltInPlaylist>() == true ||
+                            currentDestination?.hasRoute<Routes.LocalPlaylist>() == true -> BottomNavTab.Library
+                        else -> BottomNavTab.Home
+                    }
+
+                    val navigateToTab: (BottomNavTab) -> Unit = { tab ->
+                        closeSearchFragment()
+                        val targetRoute: Any = when (tab) {
+                            BottomNavTab.Home -> Routes.Home
+                            BottomNavTab.Search -> Routes.Search
+                            BottomNavTab.Library -> Routes.Library
+                        }
+                        navController.navigate(route = targetRoute) {
+                            popUpTo(navController.graph.startDestinationId) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
+
                     CompositionLocalProvider(
                         LocalPlayerServiceBinder provides binder,
                         LocalMenuState provides menuState
@@ -263,6 +323,13 @@ class MainActivity : FragmentActivity() {
                             sheetState = playerState,
                             scaffoldPadding = WindowInsets.navigationBars.asPaddingValues(),
                             showPlayer = isPlayerVisible,
+                            showBottomBar = true,
+                            bottomBar = {
+                                SoundPodBottomBar(
+                                    currentTab = currentTab,
+                                    onSelectTab = navigateToTab
+                                )
+                            },
                             onNavigateToSettings = {
                                 val intent = Intent(context, SettingsActivity::class.java)
                                 context.startActivity(intent)
@@ -296,7 +363,7 @@ class MainActivity : FragmentActivity() {
                                             }
                                         },
                                         onNavigateToSearch = {
-                                            openSearchFragment()
+                                            navigateToTab(BottomNavTab.Search)
                                         },
                                         onNavigateToHistory = {
                                             openHistoryFragment()

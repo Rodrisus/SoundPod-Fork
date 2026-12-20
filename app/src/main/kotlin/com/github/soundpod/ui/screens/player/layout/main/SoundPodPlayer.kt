@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import com.github.core.ui.LocalDeviceProfile
 import com.github.soundpod.LocalPlayerServiceBinder
 import com.github.soundpod.db
 import com.github.soundpod.enums.ProgressBar
@@ -63,6 +64,7 @@ fun SoundPodPlayer(
     onTrackDetailsClick: () -> Unit = {},
     onBack: () -> Unit,
     showPlaylist: Boolean,
+    onLyricsClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
     onSleepTimerClick: () -> Unit = {},
     onAddToPlaylist: () -> Unit = {},
@@ -71,6 +73,7 @@ fun SoundPodPlayer(
 ) {
     val binder = LocalPlayerServiceBinder.current
     val player = binder?.player
+    val profile = LocalDeviceProfile.current
 
     val playlistViewModel = remember(player) { player?.let { PlaylistViewModel(it) } }
     val playerViewModel = remember(player) { player?.let { PlayerViewModel(it) } }
@@ -95,7 +98,9 @@ fun SoundPodPlayer(
     }
 
     BackHandler(enabled = true) {
-        if (showPlaylist) onTogglePlaylist(false) else onBack()
+        if (showLyrics) onLyricsClick()
+        else if (showPlaylist) onTogglePlaylist(false)
+        else onBack()
     }
 
     var isDraggingSeekBar by remember { mutableStateOf(false) }
@@ -225,7 +230,9 @@ fun SoundPodPlayer(
                     Spacer(modifier = Modifier.height(Dimensions.spacer))
 
                     PlayerMiddleControl(
-                        showPlaylist = false,
+                        showPlaylist = showPlaylist,
+                        showLyrics = showLyrics,
+                        onLyricsClick = onLyricsClick,
                         onTogglePlaylist = onTogglePlaylist,
                         mediaId = mediaItem?.mediaId ?: "",
                         onAddToPlaylist = onAddToPlaylist
@@ -241,7 +248,7 @@ fun SoundPodPlayer(
                     .fillMaxSize()
                     .padding(
                         bottom = WindowInsets.navigationBars.asPaddingValues()
-                            .calculateBottomPadding() + 48.dp
+                            .calculateBottomPadding() + (if (profile.isCompactScreen) 10.dp else 18.dp)
                     )
             ) {
                 Spacer(modifier = Modifier.height(Dimensions.spacer))
@@ -256,32 +263,34 @@ fun SoundPodPlayer(
                     onSettingsClick = onSettingsClick,
                     onSleepTimerClick = onSleepTimerClick,
                     onBack = {
-                        if (showPlaylist) onTogglePlaylist(false) else onBack()
+                        when {
+                            showLyrics -> onLyricsClick()
+                            showPlaylist -> onTogglePlaylist(false)
+                            else -> onBack()
+                        }
                     },
-                    isPlaylistShowing = showPlaylist,
+                    isPlaylistShowing = showPlaylist || showLyrics,
                     isFullyCached = isFullyCached
                 )
 
                 Box(Modifier.weight(1f)) {
                     if (showPlaylist && playlistViewModel != null) {
-//                        Column {
                         PlaylistOverlay(
                             viewModel = playlistViewModel,
-//                                modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 12.dp, vertical = 4.dp),
                             onGoToAlbum = handleGoToAlbum,
                             onGoToArtist = handleGoToArtist
                         )
-//                            Spacer(modifier = Modifier.height(26.dp))
-//                        }
                     } else if (showLyrics && mediaItem != null) {
-//                        Column {
                         LyricsOverlay(
-//                                modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 12.dp, vertical = 4.dp),
                             mediaId = mediaItem.mediaId,
                             mediaMetadata = mediaItem.mediaMetadata
                         )
-                        Spacer(modifier = Modifier.height(26.dp))
-//                        }
                     } else {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -346,7 +355,9 @@ fun SoundPodPlayer(
                 Spacer(modifier = Modifier.height(Dimensions.spacer))
 
                 PlayerMiddleControl(
-                    showPlaylist = false,
+                    showPlaylist = showPlaylist,
+                    showLyrics = showLyrics,
+                    onLyricsClick = onLyricsClick,
                     onTogglePlaylist = onTogglePlaylist,
                     mediaId = mediaItem?.mediaId ?: "",
                     onAddToPlaylist = onAddToPlaylist

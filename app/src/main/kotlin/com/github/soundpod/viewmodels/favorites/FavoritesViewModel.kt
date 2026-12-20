@@ -99,6 +99,7 @@ class FavoritesViewModel : ViewModel() {
                         SongSortBy.Artist -> favorites.sortedBy { it.artistsText?.lowercase() ?: "" }
                         SongSortBy.PlayTime -> favorites.sortedBy { it.totalPlayTimeMs }
                         SongSortBy.DateAdded -> favorites // Already ordered by likedAt DESC
+                        SongSortBy.AlbumOrder -> favorites
                     }
                     val finalList = if (sortOrder == SortOrder.Descending) {
                         sortedList.reversed()

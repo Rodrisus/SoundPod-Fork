@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -44,7 +45,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import com.github.core.ui.LocalAppearance
+import com.github.core.ui.LocalDeviceProfile
 import com.github.soundpod.R
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -59,7 +60,11 @@ fun Overlay(
     headerContent: @Composable ColumnScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val (colors) = LocalAppearance.current
+    val profile = LocalDeviceProfile.current
+    val overlayColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(
+        alpha = if (profile.isLowEndDevice) 1f else 0.94f
+    )
+    val contentColor = MaterialTheme.colorScheme.onSurface
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     val density = LocalDensity.current
@@ -120,8 +125,8 @@ fun Overlay(
 
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(24.dp))
-            .background(colors.glass)
+            .clip(RoundedCornerShape(28.dp))
+            .background(overlayColor)
             .pointerInput(Unit) {
                 detectTapGestures {}
             }
@@ -142,9 +147,10 @@ fun Overlay(
             ) {
                 Box(
                     modifier = Modifier
+                        .minimumInteractiveComponentSize()
                         .size(40.dp)
                         .clip(CircleShape)
-                        .background(colors.glass)
+                        .background(MaterialTheme.colorScheme.primaryContainer)
                         .clickable {
                             scope.launch { lazyListState.animateScrollToItem(0) }
                         },
@@ -153,7 +159,7 @@ fun Overlay(
                     Image(
                         painter = painterResource(R.drawable.arrow_up),
                         contentDescription = "Scroll to top",
-                        colorFilter = ColorFilter.tint(colors.text),
+                        colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimaryContainer),
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -198,12 +204,12 @@ fun Overlay(
                                     translationY = metrics.thumbOffset
                                 }
                                 .background(
-                                    color = colors.glass,
+                                    color = overlayColor,
                                     shape = RoundedCornerShape(12.dp)
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
-                            ScrollArrows(colors.text)
+                            ScrollArrows(contentColor)
                         }
                     }
                 }

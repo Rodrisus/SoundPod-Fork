@@ -23,7 +23,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -71,12 +70,6 @@ fun SliderSettingsItem(
 
     val (colorPalette) = LocalAppearance.current
 
-    val sliderState = rememberSliderState(
-        value = value,
-        trackRange = valueRange
-    )
-    sliderState.value = value
-
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -119,7 +112,8 @@ fun SliderSettingsItem(
         Spacer(modifier = Modifier.height(4.dp))
 
         Slider(
-            state = sliderState,
+            value = value,
+            valueRange = valueRange,
             onValueChange = { newValue ->
                 if (hapticUseIntegerStep) {
                     val currentInt = newValue.toInt()
@@ -158,8 +152,9 @@ fun SliderSettingsItem(
                         .border(3.dp, colorPalette.accent, CircleShape)
                 )
             },
-            track = { state ->
-                val fraction = state.coercedValueAsFraction
+            track = { _ ->
+                val range = (valueRange.endInclusive - valueRange.start).coerceAtLeast(0.0001f)
+                val fraction = ((value - valueRange.start) / range).coerceIn(0f, 1f)
 
                 Box(
                     modifier = Modifier

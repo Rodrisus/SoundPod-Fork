@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -28,7 +29,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
-import com.github.core.ui.LocalAppearance
+import com.github.core.ui.LocalDeviceProfile
 import com.github.soundpod.LocalPlayerServiceBinder
 import com.github.soundpod.ui.screens.player.MiniPlayerControl
 import com.github.soundpod.ui.screens.player.PlayerMediaItem
@@ -44,7 +45,7 @@ fun MiniPlayerContent(
 ) {
     val binder = LocalPlayerServiceBinder.current
     val player = binder?.player
-    val (colorPalette) = LocalAppearance.current
+    val profile = LocalDeviceProfile.current
 
     var shouldBePlaying by remember(player) { mutableStateOf(player?.shouldBePlaying ?: false) }
 
@@ -93,8 +94,9 @@ fun MiniPlayerContent(
         contentAlignment = Alignment.BottomCenter,
         modifier = Modifier
             .fillMaxWidth()
-            .height(60.dp)
+            .height(profile.miniPlayerHeight)
             .clip(MaterialTheme.shapes.extraLarge)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = if (profile.isLowEndDevice) 1f else 0.92f))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -139,12 +141,12 @@ fun MiniPlayerContent(
 
         if (duration > 0) {
             LinearProgressIndicator(
-                progress = { position.toFloat() / duration.coerceAtLeast(1L) },
+                progress = { (position.toFloat() / duration.coerceAtLeast(1L)).coerceIn(0f, 1f) },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(2.dp),
-                color = colorPalette.text.copy(alpha = 0.4f),
-                trackColor = Color.Transparent,
+                    .height(3.dp),
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
                 strokeCap = StrokeCap.Round
             )
         }
