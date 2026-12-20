@@ -1,4 +1,4 @@
-name: Nightly Release (GitHub Flavor)
+name: Nightly Release
 
 on:
   schedule:
@@ -71,10 +71,7 @@ jobs:
 
           TAG="nightly-v${VERSION_CODE}"
 
-          if [[ "$VERSION_NAME" != *-nightly* ]]; then
-            echo "versionName '${VERSION_NAME}' is not a nightly version (expected e.g. 2.1.0-nightly), skipping build"
-            SHOULD_BUILD=false
-          elif [ "$FORCE" = "true" ]; then
+          if [ "$FORCE" = "true" ]; then
             echo "Force build requested, building ${TAG} at ${HEAD_SHA}"
             SHOULD_BUILD=true
           elif [ -z "$LATEST_NIGHTLY_TAG" ] || [ -z "$LAST_RELEASE_SHA" ]; then
@@ -88,11 +85,11 @@ jobs:
             SHOULD_BUILD=true
           fi
 
-          echo "should_build=$SHOULD_BUILD" >> $GITHUB_OUTPUT
-          echo "version_code=$VERSION_CODE" >> $GITHUB_OUTPUT
-          echo "version_name=$VERSION_NAME" >> $GITHUB_OUTPUT
-          echo "last_nightly_tag=$LATEST_NIGHTLY_TAG" >> $GITHUB_OUTPUT
-          echo "last_release_sha=$LAST_RELEASE_SHA" >> $GITHUB_OUTPUT
+          echo "should_build=$SHOULD_BUILD" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "last_nightly_tag=$LATEST_NIGHTLY_TAG" >> "$GITHUB_OUTPUT"
+          echo "last_release_sha=$LAST_RELEASE_SHA" >> "$GITHUB_OUTPUT"
 
           {
             echo "### Nightly check"
@@ -105,7 +102,7 @@ jobs:
             echo "- Latest nightly tag: \`${LATEST_NIGHTLY_TAG:-none}\`"
             echo "- Latest nightly commit: \`${LAST_RELEASE_SHA:-none}\`"
             echo "- Build: \`$SHOULD_BUILD\`"
-          } >> $GITHUB_STEP_SUMMARY
+          } >> "$GITHUB_STEP_SUMMARY"
 
   build:
     needs: check
@@ -116,31 +113,63 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Add Android Build Tools to PATH
+      - name: Add Android Build Tools to PATH and Accept Licenses
         run: |
           BUILD_TOOLS=$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -mindepth 1 | sort -V | tail -n 1)
           echo "$BUILD_TOOLS" >> "$GITHUB_PATH"
+          if [ -d "$ANDROID_HOME/cmdline-tools" ]; then
+            CMDLINE_BIN=$(find "$ANDROID_HOME/cmdline-tools" -path "*/bin" -type d | sort -V | tail -n 1)
+            if [ -n "$CMDLINE_BIN" ]; then
+              yes | "$CMDLINE_BIN/sdkmanager" --licenses >/dev/null 2>&1 || true
+            fi
+          fi
 
-      - name: Decode Keystore
+      - name: Prepare Signing Keystore
+        id: keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          RELEASE_KEYSTORE: ${{ github.workspace }}/release.keystore
+          DEBUG_KEYSTORE: ${{ github.workspace }}/debug.keystore
         run: |
-          echo "$KEYSTORE_BASE64" | base64 --decode > ${{ github.workspace }}/release.keystore
+          set -euo pipefail
+          if [ ! -f "$DEBUG_KEYSTORE" ]; then
+            keytool -genkeypair -v \
+              -keystore "$DEBUG_KEYSTORE" \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
 
-      - name: Build GitHub Nightly APK
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$RELEASE_KEYSTORE"
+            echo "signing_mode=release" >> "$GITHUB_OUTPUT"
+          else
+            cp "$DEBUG_KEYSTORE" "$RELEASE_KEYSTORE"
+            echo "signing_mode=debug-fallback" >> "$GITHUB_OUTPUT"
+            echo "::warning::KEYSTORE_BASE64 secrets are not configured. Signing nightly APK with fallback debug keystore."
+          fi
+
+      - name: Build Nightly APK
         run: |
           chmod +x gradlew
           SHORT_SHA="${GITHUB_SHA::7}"
-          ./gradlew assembleGithubNightly \
+          ./gradlew assembleNightly \
             -PnightlySha="$SHORT_SHA" \
             -PnightlyVersionCode="${{ needs.check.outputs.version_code }}"
 
@@ -148,21 +177,32 @@ jobs:
         id: package_apk
         env:
           KEYSTORE_FILE: ${{ github.workspace }}/release.keystore
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          SECRET_KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          SECRET_ALIAS: ${{ secrets.KEY_ALIAS }}
+          SECRET_KEY_PASS: ${{ secrets.KEY_PASSWORD }}
+          SIGNING_MODE: ${{ steps.keystore.outputs.signing_mode }}
         run: |
+          set -euo pipefail
           DATE=$(date -u +%Y%m%d)
           SHORT_SHA="${GITHUB_SHA::7}"
           VERSION_NAME="${{ needs.check.outputs.version_name }}"
           BASE_VERSION_NAME="${VERSION_NAME//-nightly/}"
-          RELEASE_VERSION_NAME="${VERSION_NAME}-${SHORT_SHA}"
-          VERSION_NAME="${BASE_VERSION_NAME}-${SHORT_SHA}"
+          RELEASE_VERSION_NAME="${BASE_VERSION_NAME}-nightly-${SHORT_SHA}"
           VERSION_CODE="${{ needs.check.outputs.version_code }}"
-          RAW_APK=$(find app/build/outputs/apk/github/nightly -name "*.apk" -type f | head -n 1)
+          RAW_APK=$(find app/build/outputs/apk/nightly -name "*.apk" -type f | head -n 1)
           if [ -z "$RAW_APK" ]; then
-            echo "No APK found in app/build/outputs/apk/github/nightly"
+            echo "No APK found in app/build/outputs/apk/nightly"
             exit 1
+          fi
+
+          if [ "$SIGNING_MODE" = "release" ]; then
+            KS_PASS="$SECRET_KS_PASS"
+            KS_ALIAS="$SECRET_ALIAS"
+            KEY_PASS="$SECRET_KEY_PASS"
+          else
+            KS_PASS="android"
+            KS_ALIAS="androiddebugkey"
+            KEY_PASS="android"
           fi
 
           mkdir -p release-apks
@@ -171,19 +211,19 @@ jobs:
           FINAL_APK="release-apks/${APK_NAME}.apk"
 
           zipalign -p 4 "$RAW_APK" "$ALIGNED_APK"
-          apksigner sign \
+          KEYSTORE_PASS_ENV="$KS_PASS" KEY_PASS_ENV="$KEY_PASS" apksigner sign \
             --ks "$KEYSTORE_FILE" \
-            --ks-key-alias "$KEY_ALIAS" \
-            --ks-pass "env:KEYSTORE_PASSWORD" \
-            --key-pass "env:KEY_PASSWORD" \
+            --ks-key-alias "$KS_ALIAS" \
+            --ks-pass "env:KEYSTORE_PASS_ENV" \
+            --key-pass "env:KEY_PASS_ENV" \
             --out "$FINAL_APK" \
             "$ALIGNED_APK"
 
           apksigner verify --print-certs "$FINAL_APK"
-          echo "date=$DATE" >> $GITHUB_OUTPUT
-          echo "version_name=$VERSION_NAME" >> $GITHUB_OUTPUT
-          echo "release_version_name=$RELEASE_VERSION_NAME" >> $GITHUB_OUTPUT
-          echo "apk_name=$APK_NAME" >> $GITHUB_OUTPUT
+          echo "date=$DATE" >> "$GITHUB_OUTPUT"
+          echo "version_name=${BASE_VERSION_NAME}-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+          echo "release_version_name=$RELEASE_VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "apk_name=$APK_NAME" >> "$GITHUB_OUTPUT"
 
       - name: Prepare Nightly Release Notes
         id: prepare_notes
@@ -199,7 +239,7 @@ jobs:
           NOTES_FILE="$RUNNER_TEMP/nightly_release_notes.md"
 
           {
-            echo "Automated nightly build of the \`github\` flavor."
+            echo "Automated nightly build."
             echo ""
             echo "- Version: \`${VERSION_NAME}\` (code \`${VERSION_CODE}\`)"
             echo "- Commit: ${GITHUB_SHA}"
@@ -249,11 +289,6 @@ jobs:
             fi
           fi
 
-          if [ ! -f "$NOTES_FILE" ] || [ ! -s "$NOTES_FILE" ]; then
-            echo "Nightly release notes file '$NOTES_FILE' is missing or empty"
-            exit 1
-          fi
-
           echo "notes_file=$NOTES_FILE" >> "$GITHUB_OUTPUT"
 
       - name: Upload APK to Workflow Artifacts
@@ -289,7 +324,6 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CURRENT_TAG: nightly-v${{ needs.check.outputs.version_code }}
         run: |
-          # Keep only the single current nightly release/tag, delete all older ones and their APKs
           OLD_RELEASES=$(gh release list --limit 200 --exclude-drafts \
             --json tagName \
             | jq -r --arg current "$CURRENT_TAG" '.[] | select(.tagName != $current and (.tagName | startswith("nightly-v"))) | .tagName')
@@ -303,7 +337,6 @@ jobs:
             done <<< "$OLD_RELEASES"
           fi
 
-          # Also remove any orphaned nightly-v* git tags other than the current one
           ORPHAN_TAGS=$(gh api "repos/${GITHUB_REPOSITORY}/git/matching-refs/tags/nightly-v" \
             --jq '.[] | .ref | sub("^refs/tags/"; "")' 2>/dev/null \
             | grep -Fxv "$CURRENT_TAG" || true)
@@ -319,4 +352,4 @@ jobs:
 
       - name: Clean up Keystore
         if: always()
-        run: rm -f ${{ github.workspace }}/release.keystore
+        run: rm -f "${{ github.workspace }}/release.keystore"

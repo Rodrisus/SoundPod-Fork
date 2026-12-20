@@ -24,8 +24,8 @@ extensions.configure<ApplicationExtension>("android") {
         applicationId = "com.github.soundpod"
         minSdk = 24
         targetSdk = 37
-        versionCode = 37
-        versionName = "2.1.0-nightly"
+        versionCode = 38
+        versionName = "2.1.1"
         buildConfigField("boolean", "ENABLE_UPDATER", "false")
         buildConfigField("String", "FLAVOR", "\"github\"")
     }
@@ -109,6 +109,25 @@ extensions.configure<ApplicationExtension>("android") {
 }
 
 extensions.configure<ApplicationAndroidComponentsExtension>("androidComponents") {
+    val releaseVersionCode = providers.gradleProperty("releaseVersionCode")
+        .orNull
+        ?.trim()
+        ?.toIntOrNull()
+        ?.takeIf { it > 0 }
+    val releaseVersionName = providers.gradleProperty("releaseVersionName")
+        .orNull
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
+
+    if (releaseVersionCode != null || releaseVersionName != null) {
+        onVariants(selector().withBuildType("release")) { variant ->
+            variant.outputs.forEach { output ->
+                releaseVersionCode?.let { output.versionCode.set(it) }
+                releaseVersionName?.let { output.versionName.set(it) }
+            }
+        }
+    }
+
     val nightlyVersionCode = providers.gradleProperty("nightlyVersionCode")
         .orNull
         ?.trim()
