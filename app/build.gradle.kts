@@ -26,19 +26,16 @@ extensions.configure<ApplicationExtension>("android") {
         targetSdk = 37
         versionCode = 37
         versionName = "2.1.0-nightly"
+        buildConfigField("boolean", "ENABLE_UPDATER", "false")
+        buildConfigField("String", "FLAVOR", "\"github\"")
     }
 
-    flavorDimensions += "store"
-
-    productFlavors {
-        create("fdroid") {
-            dimension = "store"
-            buildConfigField("boolean", "ENABLE_UPDATER", "false")
-            proguardFiles("proguard-fdroid.pro")
-        }
-        create("github") {
-            dimension = "store"
-            buildConfigField("boolean", "ENABLE_UPDATER", "true")
+    signingConfigs {
+        create("debugConfig") {
+            storeFile = file("${rootDir}/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
         }
     }
 
@@ -63,13 +60,14 @@ extensions.configure<ApplicationExtension>("android") {
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
+            signingConfig = signingConfigs.getByName("debugConfig")
         }
 
         release {
             isMinifyEnabled = true
             isShrinkResources = true
 
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("debugConfig")
 
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -188,10 +186,4 @@ dependencies {
 }
 
 tasks.configureEach {
-    if (name.contains("fdroid", ignoreCase = true) && name.contains("ArtProfile", ignoreCase = true)) {
-        enabled = false
-    }
-    if (name == "shrinkFdroidReleaseRes" || name == "shrinkFdroidNightlyRes") {
-        enabled = false
-    }
 }
