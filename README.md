@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Android-7.0%2B-3DDC84?style=flat&logo=android&logoColor=white" alt="Android 7.0+">
+  <img src="https://img.shields.io/badge/Android-6.0%2B-3DDC84?style=flat&logo=android&logoColor=white" alt="Android 6.0+">
   <a href="https://spdx.org/licenses/GPL-3.0-only.html"><img src="https://img.shields.io/badge/License-GPL--3.0--only-2563EB?style=flat" alt="License"></a>
   <a href="https://crowdin.com/project/soundpod"><img src="https://badges.crowdin.net/soundpod/localized.svg" alt="Crowdin"></a>
   <a href="https://github.com/arunnechully/SoundPod/releases"><img src="https://img.shields.io/github/downloads/arunnechully/SoundPod/total?style=flat&color=16A34A" alt="Downloads"></a>

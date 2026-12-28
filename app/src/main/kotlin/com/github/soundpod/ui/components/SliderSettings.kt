@@ -17,9 +17,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
@@ -37,8 +38,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.github.core.ui.LocalAppearance
 import kotlin.math.abs
 
 @Composable
@@ -58,6 +57,7 @@ fun SliderSettingsItem(
     val isDragging by interactionSource.collectIsDraggedAsState()
     var lastValue by remember { mutableFloatStateOf(value) }
     val haptic = LocalHapticFeedback.current
+    val colorScheme = MaterialTheme.colorScheme
 
     val thumbAlpha by animateFloatAsState(
         targetValue = if (isDragging) 0f else 1f,
@@ -68,12 +68,10 @@ fun SliderSettingsItem(
         label = "TrackHeight"
     )
 
-    val (colorPalette) = LocalAppearance.current
-
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 12.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -81,31 +79,27 @@ fun SliderSettingsItem(
         ) {
             Text(
                 text = label,
-                color = colorPalette.text,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Medium,
+                color = colorScheme.onSurface,
+                style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.weight(1f)
             )
 
             if (defaultValue != null && abs(value - defaultValue) > 0.001f) {
-                IconButton(
-                    onClick = { onValueChange(defaultValue) },
-                    modifier = Modifier.size(24.dp)
-                ) {
+                IconButton(onClick = { onValueChange(defaultValue) }) {
                     Icon(
-                        imageVector = Icons.Default.RestartAlt,
+                        imageVector = Icons.Rounded.RestartAlt,
                         contentDescription = "Reset",
-                        tint = colorPalette.accent,
+                        tint = colorScheme.primary,
                         modifier = Modifier.size(20.dp)
                     )
                 }
             }
         }
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(6.dp))
         Text(
             text = valueLabel(value),
-            color = colorPalette.accent,
-            fontSize = 16.sp,
+            color = colorScheme.primary,
+            style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.align(Alignment.CenterHorizontally)
         )
@@ -121,14 +115,12 @@ fun SliderSettingsItem(
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         lastValue = newValue
                     }
-
                 } else if (hapticUseFloatStep) {
                     val diff = abs(newValue - lastValue)
                     if (diff >= hapticFloatStep) {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         lastValue = newValue
                     }
-
                 } else {
                     val fullRange = valueRange.endInclusive - valueRange.start
                     val percentMoved = abs(newValue - lastValue) / fullRange
@@ -148,8 +140,8 @@ fun SliderSettingsItem(
                     modifier = Modifier
                         .graphicsLayer { alpha = thumbAlpha }
                         .size(24.dp)
-                        .background(colorPalette.background3, CircleShape)
-                        .border(3.dp, colorPalette.accent, CircleShape)
+                        .background(colorScheme.surfaceContainerHighest, CircleShape)
+                        .border(3.dp, colorScheme.primary, CircleShape)
                 )
             },
             track = { _ ->
@@ -161,13 +153,13 @@ fun SliderSettingsItem(
                         .fillMaxWidth()
                         .height(trackHeight)
                         .clip(CircleShape)
-                        .background(colorPalette.text.copy(alpha = 0.1f))
+                        .background(colorScheme.surfaceContainerHighest)
                 ) {
                     Box(
                         modifier = Modifier
                             .fillMaxHeight()
                             .fillMaxWidth(fraction)
-                            .background(colorPalette.accent)
+                            .background(colorScheme.primary)
                     )
                 }
             },
