@@ -1,7 +1,8 @@
 • Compatibilidad añadida con Android 6.0 Marshmallow (minSdk 23)
 • Optimización profunda con detección automática para Huawei Y6 II (desactiva blur, Lottie, shimmer y animaciones pesadas, limita caché/decodificación de portadas a RGB_565, libera memoria en onTrimMemory y ajusta búfer de ExoPlayer)
 • Interfaz adaptada automáticamente al tamaño de pantalla del Huawei Y6 II manteniendo el diseño estándar en otros dispositivos
-• Renovación visual completa a Material Design 3 Expressive con tipografía Poppins local y nuevo icono vectorial puro (sin imágenes IA)
-• Nueva barra de navegación inferior de 3 botones (Inicio, Buscar, Biblioteca) que integra favoritos, playlists, canciones, álbumes, artistas, descargas e historial sin pestañas superiores pesadas
+• Renovación visual completa a Material Design 3 Expressive con fuente Google Sans Flex local y nuevo icono vectorial de SoundPod
+• Tema dinámico por defecto basado en la portada del álbum, reproductor renovado con fondo sólido adaptado y letras sincronizadas mejoradas
+• Nueva barra de navegación inferior de 3 botones (Inicio, Buscar, Biblioteca) y auditoría integral de consistencia visual, áreas táctiles y espaciados
 • Las canciones en álbumes ahora se ordenan por defecto según el orden original del álbum
-• Publicación automática de APK release optimizada en GitHub Releases con versionado automático y notas categorizadas
+• Publicación automática de APK release optimizada en GitHub Releases con versionado automático y firma estable

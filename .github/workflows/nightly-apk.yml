@@ -108,6 +108,7 @@ jobs:
     needs: check
     if: needs.check.outputs.should_build == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 25
 
     steps:
       - name: Checkout Repository
@@ -124,10 +125,22 @@ jobs:
 
       - name: Add Android Build Tools to PATH and Accept Licenses
         run: |
-          BUILD_TOOLS=$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -mindepth 1 | sort -V | tail -n 1)
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$SDK_ROOT" ] || [ ! -d "$SDK_ROOT" ]; then
+            echo "Android SDK not found (ANDROID_HOME/ANDROID_SDK_ROOT unset)"
+            exit 1
+          fi
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          BUILD_TOOLS=$(find "$SDK_ROOT/build-tools" -maxdepth 1 -mindepth 1 | sort -V | tail -n 1 || true)
+          if [ -z "$BUILD_TOOLS" ]; then
+            echo "No Android build-tools found under $SDK_ROOT/build-tools"
+            exit 1
+          fi
           echo "$BUILD_TOOLS" >> "$GITHUB_PATH"
-          if [ -d "$ANDROID_HOME/cmdline-tools" ]; then
-            CMDLINE_BIN=$(find "$ANDROID_HOME/cmdline-tools" -path "*/bin" -type d | sort -V | tail -n 1)
+          if [ -d "$SDK_ROOT/cmdline-tools" ]; then
+            CMDLINE_BIN=$(find "$SDK_ROOT/cmdline-tools" -path "*/bin" -type d | sort -V | tail -n 1 || true)
             if [ -n "$CMDLINE_BIN" ]; then
               yes | "$CMDLINE_BIN/sdkmanager" --licenses >/dev/null 2>&1 || true
             fi
@@ -142,9 +155,12 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           RELEASE_KEYSTORE: ${{ github.workspace }}/release.keystore
           DEBUG_KEYSTORE: ${{ github.workspace }}/debug.keystore
+          DEBUG_KEYSTORE_B64: ${{ github.workspace }}/debug.keystore.base64
         run: |
           set -euo pipefail
-          if [ ! -f "$DEBUG_KEYSTORE" ]; then
+          if [ ! -f "$DEBUG_KEYSTORE" ] && [ -f "$DEBUG_KEYSTORE_B64" ]; then
+            base64 --decode "$DEBUG_KEYSTORE_B64" > "$DEBUG_KEYSTORE"
+          elif [ ! -f "$DEBUG_KEYSTORE" ]; then
             keytool -genkeypair -v \
               -keystore "$DEBUG_KEYSTORE" \
               -storepass android \
@@ -162,14 +178,18 @@ jobs:
           else
             cp "$DEBUG_KEYSTORE" "$RELEASE_KEYSTORE"
             echo "signing_mode=debug-fallback" >> "$GITHUB_OUTPUT"
-            echo "::warning::KEYSTORE_BASE64 secrets are not configured. Signing nightly APK with fallback debug keystore."
+            echo "::warning::KEYSTORE_BASE64 secrets are not configured. Signing nightly APK with stable fallback keystore."
           fi
 
       - name: Build Nightly APK
         run: |
           chmod +x gradlew
           SHORT_SHA="${GITHUB_SHA::7}"
-          ./gradlew assembleNightly \
+          ./gradlew :app:assembleNightly \
+            --no-daemon \
+            --stacktrace \
+            -Dorg.gradle.jvmargs="-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
+            -Pkotlin.daemon.jvmargs="-Xmx2048m -XX:MaxMetaspaceSize=512m" \
             -PnightlySha="$SHORT_SHA" \
             -PnightlyVersionCode="${{ needs.check.outputs.version_code }}"
 
@@ -189,7 +209,7 @@ jobs:
           BASE_VERSION_NAME="${VERSION_NAME//-nightly/}"
           RELEASE_VERSION_NAME="${BASE_VERSION_NAME}-nightly-${SHORT_SHA}"
           VERSION_CODE="${{ needs.check.outputs.version_code }}"
-          RAW_APK=$(find app/build/outputs/apk/nightly -name "*.apk" -type f | head -n 1)
+          RAW_APK=$(find app/build/outputs/apk/nightly -maxdepth 1 -name "*.apk" -type f | sort | head -n 1)
           if [ -z "$RAW_APK" ]; then
             echo "No APK found in app/build/outputs/apk/nightly"
             exit 1
@@ -210,8 +230,9 @@ jobs:
           APK_NAME="SoundPod-v${BASE_VERSION_NAME}-${VERSION_CODE}-${SHORT_SHA}-${DATE}"
           FINAL_APK="release-apks/${APK_NAME}.apk"
 
-          zipalign -p 4 "$RAW_APK" "$ALIGNED_APK"
+          zipalign -f -p 4 "$RAW_APK" "$ALIGNED_APK"
           KEYSTORE_PASS_ENV="$KS_PASS" KEY_PASS_ENV="$KEY_PASS" apksigner sign \
+            --min-sdk-version 23 \
             --ks "$KEYSTORE_FILE" \
             --ks-key-alias "$KS_ALIAS" \
             --ks-pass "env:KEYSTORE_PASS_ENV" \
@@ -219,7 +240,7 @@ jobs:
             --out "$FINAL_APK" \
             "$ALIGNED_APK"
 
-          apksigner verify --print-certs "$FINAL_APK"
+          apksigner verify --min-sdk-version 23 --print-certs "$FINAL_APK"
           echo "date=$DATE" >> "$GITHUB_OUTPUT"
           echo "version_name=${BASE_VERSION_NAME}-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
           echo "release_version_name=$RELEASE_VERSION_NAME" >> "$GITHUB_OUTPUT"
@@ -316,7 +337,7 @@ jobs:
           body_path: ${{ steps.prepare_notes.outputs.notes_file }}
           files: release-apks/*.apk
           prerelease: true
-          make_latest: false
+          make_latest: 'false'
           generate_release_notes: false
 
       - name: Delete Old Nightly Releases and Tags
